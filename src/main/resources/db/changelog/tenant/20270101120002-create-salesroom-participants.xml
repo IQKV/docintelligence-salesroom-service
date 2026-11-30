@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom participants — people on the client side of a board.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         The first participant is the primary client contact added when the board is created.
+         Additional participants can be added later (e.g. a second decision-maker or a budget
+         owner). Each participant may carry an optional email gate: when email_gate is set, the
+         board shows a name/email prompt before granting access, and the planner learns exactly
+         who opened the board, not just that the link was used.
+
+         board_id is an app-level FK to salesroom_boards(id); no DB-level FK is declared.
+
+         role           — CLIENT_CONTACT (primary), DECISION_MAKER, BUDGET_OWNER, OTHER.
+         email_gate     — when true, the board microsite prompts for identity before granting
+                          access to this participant's link.
+         opened_at      — timestamp of first confirmed open (set when the email gate is passed
+                          or when the anonymous link is first loaded without a gate). -->
+
+    <changeSet id="20270101120002-create-salesroom-participants" author="iqkv">
+
+        <createTable tableName="salesroom_participants">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(320)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Participant role: CLIENT_CONTACT, DECISION_MAKER, BUDGET_OWNER, OTHER. -->
+            <column name="role" type="VARCHAR(30)" defaultValue="CLIENT_CONTACT">
+                <constraints nullable="false"/>
+            </column>
+            <!-- When true, the microsite prompts for identity before access is granted. -->
+            <column name="email_gate" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Timestamp of the participant's first confirmed board open. -->
+            <column name="opened_at" type="TIMESTAMP"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- All participants for a board. -->
+        <createIndex tableName="salesroom_participants" indexName="idx_sp_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Covers findByBoardIdAndEmail — prevents adding the same person twice per board. -->
+        <createIndex tableName="salesroom_participants" indexName="idx_sp_board_id_email">
+            <column name="board_id"/>
+            <column name="email"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_participants" indexName="idx_sp_board_id_email"/>
+            <dropIndex tableName="salesroom_participants" indexName="idx_sp_board_id"/>
+            <dropTable tableName="salesroom_participants"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

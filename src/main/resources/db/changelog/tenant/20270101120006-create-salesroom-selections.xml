@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom selections — per-participant per-venue selection state.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         The client narrows venues by marking each one with an explicit state. The planner reads
+         the shape of the decision from these rows without asking the client to explain their
+         thinking in email.
+
+         board_id       — app-level FK to salesroom_boards(id); no DB-level FK.
+         board_venue_id — app-level FK to salesroom_board_venues(id); no DB-level FK.
+         participant_id — app-level FK to salesroom_participants(id); no DB-level FK.
+         state          — FAVOURITE, MAYBE, REJECTED, CHOSEN. CHOSEN is set by the service
+                          when the client confirms their final selection. -->
+
+    <changeSet id="20270101120006-create-salesroom-selections" author="iqkv">
+
+        <createTable tableName="salesroom_selections">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_board_venues. No DB-level FK. -->
+            <column name="board_venue_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_participants. No DB-level FK. -->
+            <column name="participant_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Selection state: FAVOURITE, MAYBE, REJECTED, CHOSEN. -->
+            <column name="state" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- One state per (participant, board venue) — upserted by the service. -->
+        <addUniqueConstraint tableName="salesroom_selections"
+                             columnNames="participant_id, board_venue_id"
+                             constraintName="uq_ss_participant_venue"/>
+
+        <!-- All selections for a board (planner's decision-shape view). -->
+        <createIndex tableName="salesroom_selections" indexName="idx_ss_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Per-venue selection breakdown (how many favourite, maybe, rejected). -->
+        <createIndex tableName="salesroom_selections" indexName="idx_ss_board_venue_id">
+            <column name="board_venue_id"/>
+        </createIndex>
+
+        <!-- One participant's selections across all venues on a board. -->
+        <createIndex tableName="salesroom_selections" indexName="idx_ss_participant_id">
+            <column name="participant_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_selections" indexName="idx_ss_participant_id"/>
+            <dropIndex tableName="salesroom_selections" indexName="idx_ss_board_venue_id"/>
+            <dropIndex tableName="salesroom_selections" indexName="idx_ss_board_id"/>
+            <dropTable tableName="salesroom_selections"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

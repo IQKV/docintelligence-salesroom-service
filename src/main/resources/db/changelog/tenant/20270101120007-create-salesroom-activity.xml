@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom activity — append-only feed of events on a board.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         Every significant action — board open, venue view, comment posted, selection changed,
+         form answer submitted, approval given — is recorded here. The planner reads engagement
+         from this feed; the behaviour and flow analysis layers consume it.
+
+         Rows are written by the service and never updated (append-only). No updated_at column.
+
+         board_id       — app-level FK to salesroom_boards(id); no DB-level FK.
+         participant_id — app-level FK to salesroom_participants(id) if the action was performed
+                          by a named participant; NULL for planner actions. No DB-level FK.
+         actor_side     — PLANNER or CLIENT.
+         event_type     — BOARD_OPENED, VENUE_VIEWED, COMMENT_POSTED, SELECTION_CHANGED,
+                          FORM_ANSWERED, APPROVED, PLAN_ITEM_DONE, BOARD_SHARED.
+         payload        — jsonb with event-specific detail (e.g. venue_id, comment_id, state). -->
+
+    <changeSet id="20270101120007-create-salesroom-activity" author="iqkv">
+
+        <createTable tableName="salesroom_activity">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_participants. No DB-level FK.
+                 NULL for planner-originated events. -->
+            <column name="participant_id" type="UUID"/>
+            <!-- Who acted: PLANNER or CLIENT. -->
+            <column name="actor_side" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Event type discriminator. -->
+            <column name="event_type" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- jsonb with event-specific detail. -->
+            <column name="payload" type="JSONB" defaultValue="{}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Primary access path: chronological activity feed for a board. -->
+        <createIndex tableName="salesroom_activity" indexName="idx_sa_board_id_created_at">
+            <column name="board_id"/>
+            <column name="created_at"/>
+        </createIndex>
+
+        <!-- Covers per-participant engagement history. -->
+        <createIndex tableName="salesroom_activity" indexName="idx_sa_participant_id">
+            <column name="participant_id"/>
+        </createIndex>
+
+        <!-- Covers event-type filtering (e.g. all BOARD_OPENED events across boards). -->
+        <createIndex tableName="salesroom_activity" indexName="idx_sa_board_id_event_type">
+            <column name="board_id"/>
+            <column name="event_type"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_activity" indexName="idx_sa_board_id_event_type"/>
+            <dropIndex tableName="salesroom_activity" indexName="idx_sa_participant_id"/>
+            <dropIndex tableName="salesroom_activity" indexName="idx_sa_board_id_created_at"/>
+            <dropTable tableName="salesroom_activity"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

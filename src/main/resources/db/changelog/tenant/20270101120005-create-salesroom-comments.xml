@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom comments — two-sided Q&A and notes attached to a board or a specific venue.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         Comments cover three overlapping uses: client Q&A per venue, shareable planner notes
+         visible to the client, and internal planner notes (internal = true) hidden from the
+         client. The internal flag is what separates public notes from private ones — no second
+         table is needed.
+
+         board_id       — app-level FK to salesroom_boards(id); no DB-level FK.
+         board_venue_id — app-level FK to salesroom_board_venues(id); NULL when the comment is
+                          scoped to the whole board rather than a specific venue. No DB-level FK.
+         participant_id — app-level FK to salesroom_participants(id) if posted by a named
+                          participant; NULL when posted by the planner. No DB-level FK.
+         author_side    — PLANNER or CLIENT; determines rendering and visibility rules.
+         internal       — when true, only the planner sees this comment; the client view omits it.
+         body           — comment text (plain text; the UI may render markdown). -->
+
+    <changeSet id="20270101120005-create-salesroom-comments" author="iqkv">
+
+        <createTable tableName="salesroom_comments">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_board_venues.
+                 NULL when the comment is board-scoped. No DB-level FK. -->
+            <column name="board_venue_id" type="UUID"/>
+            <!-- App-level FK to t_{tenantKey}.salesroom_participants.
+                 NULL when the planner is the author. No DB-level FK. -->
+            <column name="participant_id" type="UUID"/>
+            <!-- Who posted: PLANNER or CLIENT. -->
+            <column name="author_side" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- When true, only the planner sees this comment. -->
+            <column name="internal" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="body" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Primary access path: all comments for a board, ordered by created_at. -->
+        <createIndex tableName="salesroom_comments" indexName="idx_sc_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Covers per-venue comment threads. -->
+        <createIndex tableName="salesroom_comments" indexName="idx_sc_board_venue_id">
+            <column name="board_venue_id"/>
+        </createIndex>
+
+        <!-- Covers all comments by a given participant (e.g. participant detail view). -->
+        <createIndex tableName="salesroom_comments" indexName="idx_sc_participant_id">
+            <column name="participant_id"/>
+        </createIndex>
+
+        <!-- Partial index for efficient planner-only note retrieval (internal = true). -->
+        <sql>
+            CREATE INDEX IF NOT EXISTS idx_sc_board_id_internal
+            ON salesroom_comments (board_id)
+            WHERE internal = true
+        </sql>
+
+        <rollback>
+            <sql>DROP INDEX IF EXISTS idx_sc_board_id_internal</sql>
+            <dropIndex tableName="salesroom_comments" indexName="idx_sc_participant_id"/>
+            <dropIndex tableName="salesroom_comments" indexName="idx_sc_board_venue_id"/>
+            <dropIndex tableName="salesroom_comments" indexName="idx_sc_board_id"/>
+            <dropTable tableName="salesroom_comments"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

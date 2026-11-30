@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.iqkv.docintelligence.salesroomservice.board.BoardMapper">
+
+    <resultMap id="boardResultMap" type="com.iqkv.docintelligence.salesroomservice.board.Board">
+        <id     property="id"             column="id"/>
+        <result property="slug"           column="slug"/>
+        <result property="shareToken"     column="share_token"/>
+        <result property="title"          column="title"/>
+        <result property="status"         column="status"/>
+        <result property="eventContext"   column="event_context"/>
+        <result property="branding"       column="branding"/>
+        <result property="formFields"     column="form_fields"/>
+        <result property="selectedVenueId" column="selected_venue_id"/>
+        <result property="createdBy"      column="created_by"/>
+        <result property="sharedAt"       column="shared_at"/>
+        <result property="approvedAt"     column="approved_at"/>
+        <result property="createdAt"      column="created_at"/>
+        <result property="updatedAt"      column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.iqkv.docintelligence.salesroomservice.board.Board">
+        INSERT INTO salesroom_boards
+            (id, slug, title, status, event_context, branding, form_fields, created_by)
+        VALUES
+            (#{id}, #{slug}, #{title}, #{status},
+             #{eventContext}::jsonb, #{branding}::jsonb, #{formFields}::jsonb,
+             #{createdBy})
+    </insert>
+
+    <select id="findById" resultMap="boardResultMap">
+        SELECT * FROM salesroom_boards WHERE id = #{id}
+    </select>
+
+    <select id="findBySlug" resultMap="boardResultMap">
+        SELECT * FROM salesroom_boards WHERE slug = #{slug}
+    </select>
+
+    <select id="findByShareToken" resultMap="boardResultMap">
+        SELECT * FROM salesroom_boards WHERE share_token = #{shareToken}
+    </select>
+
+    <select id="findByCreatedBy" resultMap="boardResultMap">
+        SELECT * FROM salesroom_boards
+        WHERE created_by = #{createdBy}
+        <if test="status != null">AND status = #{status}</if>
+        ORDER BY updated_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByCreatedBy" resultType="long">
+        SELECT COUNT(*) FROM salesroom_boards
+        WHERE created_by = #{createdBy}
+        <if test="status != null">AND status = #{status}</if>
+    </select>
+
+    <update id="updateTitle">
+        UPDATE salesroom_boards SET title = #{title}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE salesroom_boards SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateEventContext">
+        UPDATE salesroom_boards SET event_context = #{eventContext}::jsonb, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateBranding">
+        UPDATE salesroom_boards SET branding = #{branding}::jsonb, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateFormFields">
+        UPDATE salesroom_boards SET form_fields = #{formFields}::jsonb, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateSelectedVenueId">
+        UPDATE salesroom_boards SET selected_venue_id = #{selectedVenueId}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateShareToken">
+        UPDATE salesroom_boards SET share_token = #{shareToken}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateSharedAt">
+        UPDATE salesroom_boards SET shared_at = NOW(), updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateApprovedAt">
+        UPDATE salesroom_boards SET approved_at = NOW(), updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM salesroom_boards WHERE id = #{id}
+    </delete>
+
+</mapper>

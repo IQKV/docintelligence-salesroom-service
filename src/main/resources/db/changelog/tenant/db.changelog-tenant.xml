@@ -9,4 +9,14 @@
          TenantLiquibaseRunner sets the search_path to t_{tenantKey} before running these.
          Add <include> entries below in timestamp order. -->
 
+    <include file="db/changelog/tenant/20270101120000-create-salesroom-boards.xml"/>
+    <include file="db/changelog/tenant/20270101120001-create-salesroom-board-venues.xml"/>
+    <include file="db/changelog/tenant/20270101120002-create-salesroom-participants.xml"/>
+    <include file="db/changelog/tenant/20270101120003-create-salesroom-plan-items.xml"/>
+    <include file="db/changelog/tenant/20270101120004-create-salesroom-form-answers.xml"/>
+    <include file="db/changelog/tenant/20270101120005-create-salesroom-comments.xml"/>
+    <include file="db/changelog/tenant/20270101120006-create-salesroom-selections.xml"/>
+    <include file="db/changelog/tenant/20270101120007-create-salesroom-activity.xml"/>
+    <include file="db/changelog/tenant/20270101120008-create-salesroom-approvals.xml"/>
+
 </databaseChangeLog>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom board venues — the catalog venues the planner picked for a board.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         board_id is an app-level FK to salesroom_boards(id); no DB-level FK is declared.
+         venue_id is an app-level reference to the catalog venues(id); no DB-level FK —
+         the catalog is a separate read-only data source and venue data is captured in
+         venue_snapshot so the board is unaffected by later catalog changes.
+
+         venue_snapshot — jsonb copy of the venue record taken at share time; NULL until the
+                          board is first shared. Freezes the venue data the client sees.
+         options        — jsonb array of price/package options the planner defined for this venue
+                          (label, price, inclusions, etc.).
+         media          — jsonb array of media references (asset keys, captions, ordering) the
+                          planner selected from the venue's asset library.
+         annotation     — planner's internal note about this venue pick; not shown to the client.
+         position       — display order of this venue on the board; lower values appear first. -->
+
+    <changeSet id="20270101120001-create-salesroom-board-venues" author="iqkv">
+
+        <createTable tableName="salesroom_board_venues">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level reference to the catalog venue id. No DB-level FK. -->
+            <column name="venue_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- jsonb snapshot of the venue record frozen at share time. NULL until shared. -->
+            <column name="venue_snapshot" type="JSONB"/>
+            <!-- jsonb array of planner-defined price/package options for this venue. -->
+            <column name="options" type="JSONB" defaultValue="[]">
+                <constraints nullable="false"/>
+            </column>
+            <!-- jsonb array of selected media references (asset keys, captions, order). -->
+            <column name="media" type="JSONB" defaultValue="[]">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Planner's internal note; never shown to the client. -->
+            <column name="annotation" type="TEXT"/>
+            <!-- Display order on the board. Lower values appear first. -->
+            <column name="position" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- A venue may appear on a board only once. -->
+        <addUniqueConstraint tableName="salesroom_board_venues"
+                             columnNames="board_id, venue_id"
+                             constraintName="uq_sbv_board_venue"/>
+
+        <!-- Primary access path: all venues for a board, ordered by position. -->
+        <createIndex tableName="salesroom_board_venues" indexName="idx_sbv_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Covers reverse lookup: which boards feature a given catalog venue. -->
+        <createIndex tableName="salesroom_board_venues" indexName="idx_sbv_venue_id">
+            <column name="venue_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_board_venues" indexName="idx_sbv_venue_id"/>
+            <dropIndex tableName="salesroom_board_venues" indexName="idx_sbv_board_id"/>
+            <dropTable tableName="salesroom_board_venues"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom plan items — the plan of record for a board.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         Each row is one next step toward the event with a named owner side, an optional due
+         date, and a done flag. Steps are ordered by position for display; ties break by
+         created_at ascending.
+
+         board_id is an app-level FK to salesroom_boards(id); no DB-level FK is declared.
+
+         owner_side  — which side owns the step: PLANNER or CLIENT.
+         done        — true when the step has been ticked off.
+         due_date    — optional target date for the step (date only, no time component). -->
+
+    <changeSet id="20270101120003-create-salesroom-plan-items" author="iqkv">
+
+        <createTable tableName="salesroom_plan_items">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="title" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Who owns the step: PLANNER or CLIENT. -->
+            <column name="owner_side" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="due_date" type="DATE"/>
+            <column name="done" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Display order within the board. Lower values appear first. -->
+            <column name="position" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Primary access path: all plan items for a board, ordered by position. -->
+        <createIndex tableName="salesroom_plan_items" indexName="idx_spi_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Covers the default sort for display: board + position + created_at. -->
+        <createIndex tableName="salesroom_plan_items" indexName="idx_spi_board_id_position">
+            <column name="board_id"/>
+            <column name="position"/>
+            <column name="created_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_plan_items" indexName="idx_spi_board_id_position"/>
+            <dropIndex tableName="salesroom_plan_items" indexName="idx_spi_board_id"/>
+            <dropTable tableName="salesroom_plan_items"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

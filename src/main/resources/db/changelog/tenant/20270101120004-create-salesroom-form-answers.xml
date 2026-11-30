@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom form answers — responses to the form fields the planner defined on the board.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         Form field definitions live as a jsonb array on salesroom_boards.form_fields. Each row
+         here is a submitted answer to one field, identified by field_key (the key from the
+         field definition). Answers land on the board, not in email.
+
+         board_id       — app-level FK to salesroom_boards(id); no DB-level FK.
+         participant_id — app-level FK to salesroom_participants(id) if the answer was submitted
+                          by a named participant; NULL when submitted by the planner directly.
+         field_key      — matches the key in the board's form_fields jsonb definition.
+         value          — the submitted answer as text; structured types (dates, choices) are
+                          normalised to their string representation by the application.
+         answered_by    — who filled this field: CLIENT or PLANNER. -->
+
+    <changeSet id="20270101120004-create-salesroom-form-answers" author="iqkv">
+
+        <createTable tableName="salesroom_form_answers">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_participants. No DB-level FK.
+                 NULL when the planner fills the field directly. -->
+            <column name="participant_id" type="UUID"/>
+            <!-- Key from the board's form_fields definition. -->
+            <column name="field_key" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Submitted answer text. -->
+            <column name="value" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Who filled the field: CLIENT or PLANNER. -->
+            <column name="answered_by" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- One answer per field per board (last-write-wins via upsert in the service). -->
+        <addUniqueConstraint tableName="salesroom_form_answers"
+                             columnNames="board_id, field_key"
+                             constraintName="uq_sfa_board_field"/>
+
+        <!-- Primary access path: all answers for a board. -->
+        <createIndex tableName="salesroom_form_answers" indexName="idx_sfa_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Covers the participant's own answers (e.g. pre-fill on re-open). -->
+        <createIndex tableName="salesroom_form_answers" indexName="idx_sfa_participant_id">
+            <column name="participant_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_form_answers" indexName="idx_sfa_participant_id"/>
+            <dropIndex tableName="salesroom_form_answers" indexName="idx_sfa_board_id"/>
+            <dropTable tableName="salesroom_form_answers"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

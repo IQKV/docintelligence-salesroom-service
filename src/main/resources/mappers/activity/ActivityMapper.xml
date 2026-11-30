@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.iqkv.docintelligence.salesroomservice.activity.ActivityMapper">
+
+    <resultMap id="activityResultMap" type="com.iqkv.docintelligence.salesroomservice.activity.ActivityEntry">
+        <id     property="id"            column="id"/>
+        <result property="boardId"       column="board_id"/>
+        <result property="participantId" column="participant_id"/>
+        <result property="actorSide"     column="actor_side"/>
+        <result property="eventType"     column="event_type"/>
+        <result property="payload"       column="payload"/>
+        <result property="createdAt"     column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.iqkv.docintelligence.salesroomservice.activity.ActivityEntry">
+        INSERT INTO salesroom_activity
+            (id, board_id, participant_id, actor_side, event_type, payload)
+        VALUES
+            (#{id}, #{boardId}, #{participantId}, #{actorSide}, #{eventType}, #{payload}::jsonb)
+    </insert>
+
+    <select id="findByBoardId" resultMap="activityResultMap">
+        SELECT * FROM salesroom_activity
+        WHERE board_id = #{boardId}
+        <if test="eventType != null">AND event_type = #{eventType}</if>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByBoardId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_activity
+        WHERE board_id = #{boardId}
+        <if test="eventType != null">AND event_type = #{eventType}</if>
+    </select>
+
+</mapper>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom boards — the core entity owned by the planner.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         Each board represents one deal: a branded, interactive client page built from one or more
+         catalog venues. The board is shared with the client via a short link derived from share_token.
+
+         slug           — URL-safe identifier used in the share link; unique per tenant schema.
+         share_token    — secret token embedded in the client-facing short link. NULL until the board
+                          is first shared; regenerated on explicit revoke.
+         status         — lifecycle state: DRAFT → SHARED → APPROVED → ARCHIVED.
+         event_context  — jsonb label/value bag for event details (date, headcount, etc.)
+                          defined by the planner and rendered via template placeholders.
+         branding       — jsonb holding per-board branding overrides (logo URL, colours, header text).
+         form_fields    — jsonb array of form field definitions the planner asks the client to fill
+                          (label, type, required flag, who fills: CLIENT or PLANNER).
+         selected_venue_id — app-level reference to the venue ultimately chosen by the client
+                          (set at or after approval). No DB-level FK — venue data is read-only
+                          from the catalog and kept in salesroom_board_venues as a snapshot.
+         created_by     — JWT user_id claim of the planner who created the board.
+         shared_at      — timestamp when the board was first published to the client.
+         approved_at    — timestamp of client approval; NULL until approved. -->
+
+    <changeSet id="20270101120000-create-salesroom-boards" author="iqkv">
+
+        <createTable tableName="salesroom_boards">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- URL-safe slug used in the share link. -->
+            <column name="slug" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Secret token for the client-facing short link. NULL until first share. -->
+            <column name="share_token" type="VARCHAR(128)"/>
+            <column name="title" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Lifecycle state: DRAFT, SHARED, APPROVED, ARCHIVED. -->
+            <column name="status" type="VARCHAR(20)" defaultValue="DRAFT">
+                <constraints nullable="false"/>
+            </column>
+            <!-- jsonb label/value bag for event context (date, headcount, etc.). -->
+            <column name="event_context" type="JSONB" defaultValue="{}">
+                <constraints nullable="false"/>
+            </column>
+            <!-- jsonb holding per-board branding overrides. -->
+            <column name="branding" type="JSONB" defaultValue="{}">
+                <constraints nullable="false"/>
+            </column>
+            <!-- jsonb array of form field definitions. -->
+            <column name="form_fields" type="JSONB" defaultValue="[]">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level reference to the agreed venue id; NULL until the client chooses. -->
+            <column name="selected_venue_id" type="UUID"/>
+            <!-- JWT user_id claim of the planner who created the board. -->
+            <column name="created_by" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="shared_at" type="TIMESTAMP"/>
+            <column name="approved_at" type="TIMESTAMP"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Slug must be unique per tenant schema. -->
+        <addUniqueConstraint tableName="salesroom_boards"
+                             columnNames="slug"
+                             constraintName="uq_salesroom_boards_slug"/>
+
+        <!-- share_token is the secret embedded in client links; must be unique. -->
+        <addUniqueConstraint tableName="salesroom_boards"
+                             columnNames="share_token"
+                             constraintName="uq_salesroom_boards_share_token"/>
+
+        <!-- Planner's own boards list. -->
+        <createIndex tableName="salesroom_boards" indexName="idx_sb_created_by">
+            <column name="created_by"/>
+        </createIndex>
+
+        <!-- Status-filtered board lists (e.g. active deals = DRAFT + SHARED). -->
+        <createIndex tableName="salesroom_boards" indexName="idx_sb_status">
+            <column name="status"/>
+        </createIndex>
+
+        <!-- Combined index for the most common planner query: own boards by recency. -->
+        <createIndex tableName="salesroom_boards" indexName="idx_sb_created_by_updated_at">
+            <column name="created_by"/>
+            <column name="updated_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_boards" indexName="idx_sb_created_by_updated_at"/>
+            <dropIndex tableName="salesroom_boards" indexName="idx_sb_status"/>
+            <dropIndex tableName="salesroom_boards" indexName="idx_sb_created_by"/>
+            <dropTable tableName="salesroom_boards"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Salesroom approvals — immutable approval snapshot that closes a board.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         When the client approves, the service writes exactly one row here, flips
+         salesroom_boards.status to APPROVED, and sets salesroom_boards.approved_at.
+         The row is never updated. No updated_at column.
+
+         board_id       — app-level FK to salesroom_boards(id); no DB-level FK.
+         participant_id — app-level FK to salesroom_participants(id) for the approver. No DB-level FK.
+         approved_venue_id — app-level reference to the catalog venue id that was chosen;
+                             matches salesroom_boards.selected_venue_id at approval time.
+         content_hash   — SHA-256 hex digest of the board content snapshot at approval time,
+                          providing an immutable proof of what was agreed.
+         snapshot       — jsonb full snapshot of the board, board venues, and participant data
+                          at the moment of approval. Frozen forever.
+         approver_name  — denormalised name of the approver taken from the participant record
+                          at approval time, so the record is self-contained. -->
+
+    <changeSet id="20270101120008-create-salesroom-approvals" author="iqkv">
+
+        <createTable tableName="salesroom_approvals">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_boards. No DB-level FK. -->
+            <column name="board_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.salesroom_participants. No DB-level FK. -->
+            <column name="participant_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Catalog venue id chosen at approval; matches salesroom_boards.selected_venue_id. -->
+            <column name="approved_venue_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- SHA-256 hex digest of the board snapshot; proves content integrity. -->
+            <column name="content_hash" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Full jsonb snapshot of board + venues + participants at approval time. -->
+            <column name="snapshot" type="JSONB">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Denormalised approver name from salesroom_participants.name at approval time. -->
+            <column name="approver_name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Approval timestamp — the authoritative record of when approval happened. -->
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- One approval per board — prevents duplicate approval rows. -->
+        <addUniqueConstraint tableName="salesroom_approvals"
+                             columnNames="board_id"
+                             constraintName="uq_sap_board_id"/>
+
+        <!-- Covers board approval lookup (exists check and fetch). -->
+        <createIndex tableName="salesroom_approvals" indexName="idx_sap_board_id">
+            <column name="board_id"/>
+        </createIndex>
+
+        <!-- Covers participant approval history (which boards did this participant approve). -->
+        <createIndex tableName="salesroom_approvals" indexName="idx_sap_participant_id">
+            <column name="participant_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_approvals" indexName="idx_sap_participant_id"/>
+            <dropIndex tableName="salesroom_approvals" indexName="idx_sap_board_id"/>
+            <dropTable tableName="salesroom_approvals"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

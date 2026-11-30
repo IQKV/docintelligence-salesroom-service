@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.iqkv.docintelligence.salesroomservice.participant.ParticipantMapper">
+
+    <resultMap id="participantResultMap" type="com.iqkv.docintelligence.salesroomservice.participant.Participant">
+        <id     property="id"         column="id"/>
+        <result property="boardId"    column="board_id"/>
+        <result property="name"       column="name"/>
+        <result property="email"      column="email"/>
+        <result property="role"       column="role"/>
+        <result property="emailGate"  column="email_gate"/>
+        <result property="openedAt"   column="opened_at"/>
+        <result property="createdAt"  column="created_at"/>
+        <result property="updatedAt"  column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.iqkv.docintelligence.salesroomservice.participant.Participant">
+        INSERT INTO salesroom_participants (id, board_id, name, email, role, email_gate)
+        VALUES (#{id}, #{boardId}, #{name}, #{email}, #{role}, #{emailGate})
+    </insert>
+
+    <select id="findById" resultMap="participantResultMap">
+        SELECT * FROM salesroom_participants WHERE id = #{id}
+    </select>
+
+    <select id="findByBoardId" resultMap="participantResultMap">
+        SELECT * FROM salesroom_participants WHERE board_id = #{boardId} ORDER BY created_at ASC
+    </select>
+
+    <select id="findByBoardIdAndEmail" resultMap="participantResultMap">
+        SELECT * FROM salesroom_participants WHERE board_id = #{boardId} AND email = #{email}
+    </select>
+
+    <update id="updateName">
+        UPDATE salesroom_participants SET name = #{name}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateRole">
+        UPDATE salesroom_participants SET role = #{role}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateEmailGate">
+        UPDATE salesroom_participants SET email_gate = #{emailGate}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateOpenedAt">
+        UPDATE salesroom_participants SET opened_at = NOW(), updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM salesroom_participants WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByBoardId">
+        DELETE FROM salesroom_participants WHERE board_id = #{boardId}
+    </delete>
+
+</mapper>
