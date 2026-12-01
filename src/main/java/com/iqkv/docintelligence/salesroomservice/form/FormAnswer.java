@@ -33,35 +33,67 @@ public class FormAnswer {
   private Instant createdAt;
   private Instant updatedAt;
 
-  public UUID getId() { return id; }
+  public UUID getId() {
+    return id;
+  }
 
-  public void setId(final UUID id) { this.id = id; }
+  public void setId(final UUID id) {
+    this.id = id;
+  }
 
-  public UUID getBoardId() { return boardId; }
+  public UUID getBoardId() {
+    return boardId;
+  }
 
-  public void setBoardId(final UUID boardId) { this.boardId = boardId; }
+  public void setBoardId(final UUID boardId) {
+    this.boardId = boardId;
+  }
 
-  public UUID getParticipantId() { return participantId; }
+  public UUID getParticipantId() {
+    return participantId;
+  }
 
-  public void setParticipantId(final UUID participantId) { this.participantId = participantId; }
+  public void setParticipantId(final UUID participantId) {
+    this.participantId = participantId;
+  }
 
-  public String getFieldKey() { return fieldKey; }
+  public String getFieldKey() {
+    return fieldKey;
+  }
 
-  public void setFieldKey(final String fieldKey) { this.fieldKey = fieldKey; }
+  public void setFieldKey(final String fieldKey) {
+    this.fieldKey = fieldKey;
+  }
 
-  public String getValue() { return value; }
+  public String getValue() {
+    return value;
+  }
 
-  public void setValue(final String value) { this.value = value; }
+  public void setValue(final String value) {
+    this.value = value;
+  }
 
-  public String getAnsweredBy() { return answeredBy; }
+  public String getAnsweredBy() {
+    return answeredBy;
+  }
 
-  public void setAnsweredBy(final String answeredBy) { this.answeredBy = answeredBy; }
+  public void setAnsweredBy(final String answeredBy) {
+    this.answeredBy = answeredBy;
+  }
 
-  public Instant getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-  public void setCreatedAt(final Instant createdAt) { this.createdAt = createdAt; }
+  public void setCreatedAt(final Instant createdAt) {
+    this.createdAt = createdAt;
+  }
 
-  public Instant getUpdatedAt() { return updatedAt; }
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
 
-  public void setUpdatedAt(final Instant updatedAt) { this.updatedAt = updatedAt; }
+  public void setUpdatedAt(final Instant updatedAt) {
+    this.updatedAt = updatedAt;
+  }
 }

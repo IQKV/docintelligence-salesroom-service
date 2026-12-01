@@ -51,7 +51,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 
   @Override
   public ApprovalDtos.ApprovalResponse approve(final UUID boardId,
-                                                final ApprovalDtos.ApprovalCreateRequest request) {
+                                               final ApprovalDtos.ApprovalCreateRequest request) {
     if (approvalMapper.findByBoardId(boardId).isPresent()) {
       throw new BadRequestException("Board " + boardId + " has already been approved.");
     }

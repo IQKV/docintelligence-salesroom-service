@@ -39,59 +39,115 @@ public class Board {
   private Instant createdAt;
   private Instant updatedAt;
 
-  public UUID getId() { return id; }
+  public UUID getId() {
+    return id;
+  }
 
-  public void setId(final UUID id) { this.id = id; }
+  public void setId(final UUID id) {
+    this.id = id;
+  }
 
-  public String getSlug() { return slug; }
+  public String getSlug() {
+    return slug;
+  }
 
-  public void setSlug(final String slug) { this.slug = slug; }
+  public void setSlug(final String slug) {
+    this.slug = slug;
+  }
 
-  public String getShareToken() { return shareToken; }
+  public String getShareToken() {
+    return shareToken;
+  }
 
-  public void setShareToken(final String shareToken) { this.shareToken = shareToken; }
+  public void setShareToken(final String shareToken) {
+    this.shareToken = shareToken;
+  }
 
-  public String getTitle() { return title; }
+  public String getTitle() {
+    return title;
+  }
 
-  public void setTitle(final String title) { this.title = title; }
+  public void setTitle(final String title) {
+    this.title = title;
+  }
 
-  public String getStatus() { return status; }
+  public String getStatus() {
+    return status;
+  }
 
-  public void setStatus(final String status) { this.status = status; }
+  public void setStatus(final String status) {
+    this.status = status;
+  }
 
-  public String getEventContext() { return eventContext; }
+  public String getEventContext() {
+    return eventContext;
+  }
 
-  public void setEventContext(final String eventContext) { this.eventContext = eventContext; }
+  public void setEventContext(final String eventContext) {
+    this.eventContext = eventContext;
+  }
 
-  public String getBranding() { return branding; }
+  public String getBranding() {
+    return branding;
+  }
 
-  public void setBranding(final String branding) { this.branding = branding; }
+  public void setBranding(final String branding) {
+    this.branding = branding;
+  }
 
-  public String getFormFields() { return formFields; }
+  public String getFormFields() {
+    return formFields;
+  }
 
-  public void setFormFields(final String formFields) { this.formFields = formFields; }
+  public void setFormFields(final String formFields) {
+    this.formFields = formFields;
+  }
 
-  public UUID getSelectedVenueId() { return selectedVenueId; }
+  public UUID getSelectedVenueId() {
+    return selectedVenueId;
+  }
 
-  public void setSelectedVenueId(final UUID selectedVenueId) { this.selectedVenueId = selectedVenueId; }
+  public void setSelectedVenueId(final UUID selectedVenueId) {
+    this.selectedVenueId = selectedVenueId;
+  }
 
-  public UUID getCreatedBy() { return createdBy; }
+  public UUID getCreatedBy() {
+    return createdBy;
+  }
 
-  public void setCreatedBy(final UUID createdBy) { this.createdBy = createdBy; }
+  public void setCreatedBy(final UUID createdBy) {
+    this.createdBy = createdBy;
+  }
 
-  public Instant getSharedAt() { return sharedAt; }
+  public Instant getSharedAt() {
+    return sharedAt;
+  }
 
-  public void setSharedAt(final Instant sharedAt) { this.sharedAt = sharedAt; }
+  public void setSharedAt(final Instant sharedAt) {
+    this.sharedAt = sharedAt;
+  }
 
-  public Instant getApprovedAt() { return approvedAt; }
+  public Instant getApprovedAt() {
+    return approvedAt;
+  }
 
-  public void setApprovedAt(final Instant approvedAt) { this.approvedAt = approvedAt; }
+  public void setApprovedAt(final Instant approvedAt) {
+    this.approvedAt = approvedAt;
+  }
 
-  public Instant getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-  public void setCreatedAt(final Instant createdAt) { this.createdAt = createdAt; }
+  public void setCreatedAt(final Instant createdAt) {
+    this.createdAt = createdAt;
+  }
 
-  public Instant getUpdatedAt() { return updatedAt; }
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
 
-  public void setUpdatedAt(final Instant updatedAt) { this.updatedAt = updatedAt; }
+  public void setUpdatedAt(final Instant updatedAt) {
+    this.updatedAt = updatedAt;
+  }
 }

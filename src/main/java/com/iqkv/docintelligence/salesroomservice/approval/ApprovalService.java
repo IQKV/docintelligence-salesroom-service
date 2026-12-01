@@ -40,8 +40,7 @@ public interface ApprovalService {
    * Records the client approval, freezes the content hash and snapshot, flips the board
    * status to {@code APPROVED}, and sets {@code approved_at}.
    *
-   * @throws com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException
-   *     when the board is already approved
+   * @throws com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException when the board is already approved
    */
   ApprovalDtos.ApprovalResponse approve(UUID boardId, ApprovalDtos.ApprovalCreateRequest request);
 }

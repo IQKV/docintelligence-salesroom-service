@@ -29,6 +29,8 @@ public interface SelectionService {
 
   SelectionDtos.SelectionListResponse listByBoardVenue(UUID boardVenueId);
 
-  /** Upserts state on {@code (participant_id, board_venue_id)}. */
+  /**
+   * Upserts state on {@code (participant_id, board_venue_id)}.
+   */
   SelectionDtos.SelectionResponse upsert(SelectionDtos.SelectionUpsertRequest request);
 }

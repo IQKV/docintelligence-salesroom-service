@@ -140,6 +140,6 @@ public class CommentRestResource {
   private static boolean isPrivileged(final Jwt jwt) {
     final List<String> authorities = jwt.getClaimAsStringList(JwtClaimNames.AUTHORITIES);
     return authorities != null
-        && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
+           && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
   }
 }

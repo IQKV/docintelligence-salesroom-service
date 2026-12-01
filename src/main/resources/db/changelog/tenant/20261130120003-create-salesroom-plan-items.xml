@@ -19,7 +19,7 @@
          done        — true when the step has been ticked off.
          due_date    — optional target date for the step (date only, no time component). -->
 
-    <changeSet id="20270101120003-create-salesroom-plan-items" author="iqkv">
+    <changeSet id="20261130120003-create-salesroom-plan-items" author="iqkv">
 
         <createTable tableName="salesroom_plan_items">
             <column name="id" type="UUID">

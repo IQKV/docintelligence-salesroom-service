@@ -23,7 +23,7 @@
          internal       — when true, only the planner sees this comment; the client view omits it.
          body           — comment text (plain text; the UI may render markdown). -->
 
-    <changeSet id="20270101120005-create-salesroom-comments" author="iqkv">
+    <changeSet id="20261130120005-create-salesroom-comments" author="iqkv">
 
         <createTable tableName="salesroom_comments">
             <column name="id" type="UUID">

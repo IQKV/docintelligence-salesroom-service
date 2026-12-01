@@ -34,39 +34,75 @@ public class Participant {
   private Instant createdAt;
   private Instant updatedAt;
 
-  public UUID getId() { return id; }
+  public UUID getId() {
+    return id;
+  }
 
-  public void setId(final UUID id) { this.id = id; }
+  public void setId(final UUID id) {
+    this.id = id;
+  }
 
-  public UUID getBoardId() { return boardId; }
+  public UUID getBoardId() {
+    return boardId;
+  }
 
-  public void setBoardId(final UUID boardId) { this.boardId = boardId; }
+  public void setBoardId(final UUID boardId) {
+    this.boardId = boardId;
+  }
 
-  public String getName() { return name; }
+  public String getName() {
+    return name;
+  }
 
-  public void setName(final String name) { this.name = name; }
+  public void setName(final String name) {
+    this.name = name;
+  }
 
-  public String getEmail() { return email; }
+  public String getEmail() {
+    return email;
+  }
 
-  public void setEmail(final String email) { this.email = email; }
+  public void setEmail(final String email) {
+    this.email = email;
+  }
 
-  public String getRole() { return role; }
+  public String getRole() {
+    return role;
+  }
 
-  public void setRole(final String role) { this.role = role; }
+  public void setRole(final String role) {
+    this.role = role;
+  }
 
-  public boolean isEmailGate() { return emailGate; }
+  public boolean isEmailGate() {
+    return emailGate;
+  }
 
-  public void setEmailGate(final boolean emailGate) { this.emailGate = emailGate; }
+  public void setEmailGate(final boolean emailGate) {
+    this.emailGate = emailGate;
+  }
 
-  public Instant getOpenedAt() { return openedAt; }
+  public Instant getOpenedAt() {
+    return openedAt;
+  }
 
-  public void setOpenedAt(final Instant openedAt) { this.openedAt = openedAt; }
+  public void setOpenedAt(final Instant openedAt) {
+    this.openedAt = openedAt;
+  }
 
-  public Instant getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-  public void setCreatedAt(final Instant createdAt) { this.createdAt = createdAt; }
+  public void setCreatedAt(final Instant createdAt) {
+    this.createdAt = createdAt;
+  }
 
-  public Instant getUpdatedAt() { return updatedAt; }
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
 
-  public void setUpdatedAt(final Instant updatedAt) { this.updatedAt = updatedAt; }
+  public void setUpdatedAt(final Instant updatedAt) {
+    this.updatedAt = updatedAt;
+  }
 }

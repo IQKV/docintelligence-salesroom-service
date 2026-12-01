@@ -29,7 +29,9 @@ public interface FormService {
 
   FormDtos.FormAnswerResponse getById(UUID id);
 
-  /** Upserts one answer; one answer per {@code (boardId, fieldKey)} is kept. */
+  /**
+   * Upserts one answer; one answer per {@code (boardId, fieldKey)} is kept.
+   */
   FormDtos.FormAnswerResponse submit(FormDtos.FormAnswerSubmitRequest request);
 
   void delete(UUID id);

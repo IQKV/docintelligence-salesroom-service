@@ -33,35 +33,67 @@ public class Approval {
   private String approverName;
   private Instant createdAt;
 
-  public UUID getId() { return id; }
+  public UUID getId() {
+    return id;
+  }
 
-  public void setId(final UUID id) { this.id = id; }
+  public void setId(final UUID id) {
+    this.id = id;
+  }
 
-  public UUID getBoardId() { return boardId; }
+  public UUID getBoardId() {
+    return boardId;
+  }
 
-  public void setBoardId(final UUID boardId) { this.boardId = boardId; }
+  public void setBoardId(final UUID boardId) {
+    this.boardId = boardId;
+  }
 
-  public UUID getParticipantId() { return participantId; }
+  public UUID getParticipantId() {
+    return participantId;
+  }
 
-  public void setParticipantId(final UUID participantId) { this.participantId = participantId; }
+  public void setParticipantId(final UUID participantId) {
+    this.participantId = participantId;
+  }
 
-  public UUID getApprovedVenueId() { return approvedVenueId; }
+  public UUID getApprovedVenueId() {
+    return approvedVenueId;
+  }
 
-  public void setApprovedVenueId(final UUID approvedVenueId) { this.approvedVenueId = approvedVenueId; }
+  public void setApprovedVenueId(final UUID approvedVenueId) {
+    this.approvedVenueId = approvedVenueId;
+  }
 
-  public String getContentHash() { return contentHash; }
+  public String getContentHash() {
+    return contentHash;
+  }
 
-  public void setContentHash(final String contentHash) { this.contentHash = contentHash; }
+  public void setContentHash(final String contentHash) {
+    this.contentHash = contentHash;
+  }
 
-  public String getSnapshot() { return snapshot; }
+  public String getSnapshot() {
+    return snapshot;
+  }
 
-  public void setSnapshot(final String snapshot) { this.snapshot = snapshot; }
+  public void setSnapshot(final String snapshot) {
+    this.snapshot = snapshot;
+  }
 
-  public String getApproverName() { return approverName; }
+  public String getApproverName() {
+    return approverName;
+  }
 
-  public void setApproverName(final String approverName) { this.approverName = approverName; }
+  public void setApproverName(final String approverName) {
+    this.approverName = approverName;
+  }
 
-  public Instant getCreatedAt() { return createdAt; }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 
-  public void setCreatedAt(final Instant createdAt) { this.createdAt = createdAt; }
+  public void setCreatedAt(final Instant createdAt) {
+    this.createdAt = createdAt;
+  }
 }

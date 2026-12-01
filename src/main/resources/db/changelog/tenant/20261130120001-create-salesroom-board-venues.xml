@@ -23,7 +23,7 @@
          annotation     — planner's internal note about this venue pick; not shown to the client.
          position       — display order of this venue on the board; lower values appear first. -->
 
-    <changeSet id="20270101120001-create-salesroom-board-venues" author="iqkv">
+    <changeSet id="20261130120001-create-salesroom-board-venues" author="iqkv">
 
         <createTable tableName="salesroom_board_venues">
             <column name="id" type="UUID">

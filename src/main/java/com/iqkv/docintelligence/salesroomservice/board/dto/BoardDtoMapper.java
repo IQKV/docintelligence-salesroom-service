@@ -76,7 +76,7 @@ public final class BoardDtoMapper {
   }
 
   public static BoardVenue toVenueEntity(final BoardDtos.BoardVenueAddRequest request,
-                                        final UUID boardId) {
+                                         final UUID boardId) {
     final BoardVenue bv = new BoardVenue();
     bv.setId(UUID.randomUUID());
     bv.setBoardId(boardId);
@@ -88,7 +88,9 @@ public final class BoardDtoMapper {
     return bv;
   }
 
-  /** Generates a URL-safe slug. shortcut: uses random UUID hex; switch to NanoID when available. */
+  /**
+   * Generates a URL-safe slug. shortcut: uses random UUID hex; switch to NanoID when available.
+   */
   private static String generateSlug() {
     return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
   }
