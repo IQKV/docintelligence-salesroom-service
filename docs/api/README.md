@@ -48,86 +48,86 @@ Every domain endpoint follows the same ownership rules:
 
 ### Boards
 
-| Method   | Path                                       | Auth               | Description                                           |
-| -------- | ------------------------------------------ | ------------------ | ----------------------------------------------------- |
-| `GET`    | `/boards`                                  | member             | List the calling planner's boards; `status` filter, `limit`/`offset` paging (max 100) |
-| `GET`    | `/boards/{id}`                             | member             | Get a board by id                                     |
-| `POST`   | `/boards`                                  | member             | Create a board (title required; event context, branding, form fields as jsonb strings) |
-| `PATCH`  | `/boards/{id}`                             | creator / override | Partially update a board; frozen boards reject `400` |
-| `DELETE` | `/boards/{id}`                             | creator / override | Delete a board and its venues                         |
-| `GET`    | `/boards/{boardId}/venues`                | member             | List venues on a board, ordered by position          |
-| `POST`   | `/boards/{boardId}/venues`                | creator / override | Add a catalog venue to a board (venue id, options, media, annotation, position) |
-| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Update annotation, options, media, order             |
-| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`  | creator / override | Remove a venue from a board                           |
+| Method   | Path                                      | Auth               | Description                                                                            |
+| -------- | ----------------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
+| `GET`    | `/boards`                                 | member             | List the calling planner's boards; `status` filter, `limit`/`offset` paging (max 100)  |
+| `GET`    | `/boards/{id}`                            | member             | Get a board by id                                                                      |
+| `POST`   | `/boards`                                 | member             | Create a board (title required; event context, branding, form fields as jsonb strings) |
+| `PATCH`  | `/boards/{id}`                            | creator / override | Partially update a board; frozen boards reject `400`                                   |
+| `DELETE` | `/boards/{id}`                            | creator / override | Delete a board and its venues                                                          |
+| `GET`    | `/boards/{boardId}/venues`                | member             | List venues on a board, ordered by position                                            |
+| `POST`   | `/boards/{boardId}/venues`                | creator / override | Add a catalog venue to a board (venue id, options, media, annotation, position)        |
+| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Update annotation, options, media, order                                               |
+| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Remove a venue from a board                                                            |
 
 Board statuses: `DRAFT` → `SHARED` → `APPROVED` → `ARCHIVED`. The share-token surface (generating and revoking client links) belongs to the pitch board microsite, built after the tenant builder.
 
 ### Participants
 
-| Method   | Path                                  | Auth               | Description                                   |
-| -------- | -------------------------------------- | ------------------ | --------------------------------------------- |
-| `GET`    | `/boards/{boardId}/participants`       | member             | List participants on a board                  |
-| `GET`    | `/boards/{boardId}/participants/{id}`  | member             | Get a participant                              |
-| `POST`   | `/boards/{boardId}/participants`       | creator / override | Add a participant (name, email, role, email gate) |
-| `PATCH`  | `/boards/{boardId}/participants/{id}`  | creator / override | Update name, role, email gate                 |
-| `DELETE` | `/boards/{boardId}/participants/{id}`   | creator / override | Remove a participant                          |
+| Method   | Path                                  | Auth               | Description                                       |
+| -------- | ------------------------------------- | ------------------ | ------------------------------------------------- |
+| `GET`    | `/boards/{boardId}/participants`      | member             | List participants on a board                      |
+| `GET`    | `/boards/{boardId}/participants/{id}` | member             | Get a participant                                 |
+| `POST`   | `/boards/{boardId}/participants`      | creator / override | Add a participant (name, email, role, email gate) |
+| `PATCH`  | `/boards/{boardId}/participants/{id}` | creator / override | Update name, role, email gate                     |
+| `DELETE` | `/boards/{boardId}/participants/{id}` | creator / override | Remove a participant                              |
 
 Roles: `CLIENT_CONTACT`, `DECISION_MAKER`, `BUDGET_OWNER`, `OTHER`. When `emailGate` is set, the microsite prompts for identity before access is granted, so the planner learns exactly who opened the board.
 
 ### Plan of record
 
-| Method   | Path                           | Auth               | Description                               |
-| -------- | ------------------------------ | ------------------ | ----------------------------------------- |
-| `GET`    | `/boards/{boardId}/plan`      | member             | List plan items, ordered by position      |
-| `GET`    | `/boards/{boardId}/plan/{id}` | member             | Get a plan item                           |
+| Method   | Path                          | Auth               | Description                                                |
+| -------- | ----------------------------- | ------------------ | ---------------------------------------------------------- |
+| `GET`    | `/boards/{boardId}/plan`      | member             | List plan items, ordered by position                       |
+| `GET`    | `/boards/{boardId}/plan/{id}` | member             | Get a plan item                                            |
 | `POST`   | `/boards/{boardId}/plan`      | creator / override | Create a plan item (title, owner side, due date, position) |
-| `PATCH`  | `/boards/{boardId}/plan/{id}` | creator / override | Update title, owner side, due date, done flag, order |
-| `DELETE` | `/boards/{boardId}/plan/{id}` | creator / override | Delete a plan item                        |
+| `PATCH`  | `/boards/{boardId}/plan/{id}` | creator / override | Update title, owner side, due date, done flag, order       |
+| `DELETE` | `/boards/{boardId}/plan/{id}` | creator / override | Delete a plan item                                         |
 
 Owner side: `PLANNER` or `CLIENT` — which side owns the next step toward the event.
 
 ### Form answers
 
-| Method   | Path                           | Auth               | Description                                                                 |
-| -------- | ------------------------------ | ------------------ | --------------------------------------------------------------------------- |
-| `GET`    | `/boards/{boardId}/form`      | member             | List form answers for a board                                               |
+| Method   | Path                          | Auth               | Description                                                                                                                                      |
+| -------- | ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/boards/{boardId}/form`      | member             | List form answers for a board                                                                                                                    |
 | `POST`   | `/boards/{boardId}/form`      | creator / override | Submit an answer — upserts on `(board, fieldKey)`; `answeredBy` is always the calling planner; optional `participantId` must belong to the board |
-| `DELETE` | `/boards/{boardId}/form/{id}` | creator / override | Delete a form answer                                                        |
+| `DELETE` | `/boards/{boardId}/form/{id}` | creator / override | Delete a form answer                                                                                                                             |
 
 Field definitions live as a jsonb array on the board (`form_fields`); each answer references a field key from that definition.
 
 ### Comments
 
-| Method   | Path                                     | Auth                | Description                                                            |
-| -------- | ----------------------------------------- | ------------------- | ---------------------------------------------------------------------- |
-| `GET`    | `/boards/{boardId}/comments`             | member              | List comments; optional `boardVenueId` filter; internal comments only with `includeInternal=true` + owner/admin |
-| `POST`   | `/boards/{boardId}/comments`             | creator / override  | Post a comment (optional `boardVenueId` scope, `internal` flag)          |
-| `PATCH`  | `/boards/{boardId}/comments/{id}/body`   | author / override  | Update the body of a comment                                           |
-| `DELETE` | `/boards/{boardId}/comments/{id}`        | author / override   | Delete a comment                                                       |
+| Method   | Path                                   | Auth               | Description                                                                                                     |
+| -------- | -------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/boards/{boardId}/comments`           | member             | List comments; optional `boardVenueId` filter; internal comments only with `includeInternal=true` + owner/admin |
+| `POST`   | `/boards/{boardId}/comments`           | creator / override | Post a comment (optional `boardVenueId` scope, `internal` flag)                                                 |
+| `PATCH`  | `/boards/{boardId}/comments/{id}/body` | author / override  | Update the body of a comment                                                                                    |
+| `DELETE` | `/boards/{boardId}/comments/{id}`      | author / override  | Delete a comment                                                                                                |
 
 The author is recorded from the JWT — the author side is always `PLANNER` on this surface and never comes from the request body. Client-side comments arrive via the public share-token microsite. Internal comments (`internal=true`) are planner-only notes hidden from the client view.
 
 ### Selections
 
-| Method  | Path                            | Auth               | Description                                                                   |
-| ------- | ------------------------------ | ------------------ | ----------------------------------------------------------------------------- |
-| `GET`   | `/boards/{boardId}/selections` | member             | List all selections for a board                                               |
-| `POST`  | `/boards/{boardId}/selections` | creator / override | Upsert a selection — `FAVOURITE`, `MAYBE`, `REJECTED` or `CHOSEN`; both the `boardVenueId` and `participantId` must belong to the board |
+| Method | Path                           | Auth               | Description                                                                                                                             |
+| ------ | ------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/boards/{boardId}/selections` | member             | List all selections for a board                                                                                                         |
+| `POST` | `/boards/{boardId}/selections` | creator / override | Upsert a selection — `FAVOURITE`, `MAYBE`, `REJECTED` or `CHOSEN`; both the `boardVenueId` and `participantId` must belong to the board |
 
 ### Activity
 
-| Method | Path                           | Auth   | Description                                                     |
-| ------ | ----------------------------- | ------ | --------------------------------------------------------------- |
-| `GET`  | `/boards/{boardId}/activity`  | member | List activity events; `eventType` filter, `limit`/`offset` paging (max 200) |
+| Method | Path                         | Auth   | Description                                                                 |
+| ------ | ---------------------------- | ------ | --------------------------------------------------------------------------- |
+| `GET`  | `/boards/{boardId}/activity` | member | List activity events; `eventType` filter, `limit`/`offset` paging (max 200) |
 
 Event types include `BOARD_OPENED`, `VENUE_VIEWED`, `COMMENT_POSTED`, `SELECTION_CHANGED`, `FORM_ANSWERED`, `APPROVED`, `PLAN_ITEM_DONE`, `BOARD_SHARED`. The feed is append-only.
 
 ### Approval
 
-| Method | Path                           | Auth               | Description                                                                    |
-| ------ | ----------------------------- | ------------------ | ------------------------------------------------------------------------------ |
-| `GET`  | `/boards/{boardId}/approval`  | member             | Get the immutable approval record (`404` until approved)                       |
-| `POST` | `/boards/{boardId}/approval`  | creator / override | Approve a board — supplies only `participantId` and `approvedVenueId`           |
+| Method | Path                         | Auth               | Description                                                           |
+| ------ | ---------------------------- | ------------------ | --------------------------------------------------------------------- |
+| `GET`  | `/boards/{boardId}/approval` | member             | Get the immutable approval record (`404` until approved)              |
+| `POST` | `/boards/{boardId}/approval` | creator / override | Approve a board — supplies only `participantId` and `approvedVenueId` |
 
 On approval the service:
 
@@ -164,13 +164,13 @@ All errors follow RFC 7807 `ProblemDetail` format:
 }
 ```
 
-| Status | When                                                       |
-| ------ | ---------------------------------------------------------- |
+| Status | When                                                                                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400    | Validation failure, unresolvable tenant ID, frozen board, invalid selection state, duplicate approval, or a participant/venue that does not belong to the board |
-| 401    | Missing or invalid JWT                                     |
-| 403    | Insufficient authority — not the board creator (or comment author), or no `PLATFORM_ADMIN` on admin endpoints |
-| 404    | Referenced resource not found, or a nested id that belongs to a different board |
-| 500    | Unexpected internal error                                  |
+| 401    | Missing or invalid JWT                                                                                                                                          |
+| 403    | Insufficient authority — not the board creator (or comment author), or no `PLATFORM_ADMIN` on admin endpoints                                                   |
+| 404    | Referenced resource not found, or a nested id that belongs to a different board                                                                                 |
+| 500    | Unexpected internal error                                                                                                                                       |
 
 ---
 

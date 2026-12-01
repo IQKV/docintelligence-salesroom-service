@@ -46,100 +46,100 @@ Base path: `/api/v1/salesroom`. All domain endpoints require a valid JWT and a r
 
 ### Ping
 
-| Method | Path           | Auth                 | Description                                           |
-| :----- | :------------- | :------------------- | :---------------------------------------------------- |
+| Method | Path           | Auth                 | Description                                                           |
+| :----- | :------------- | :------------------- | :-------------------------------------------------------------------- |
 | `GET`  | `/ping`        | public               | Unauthenticated reachability probe — no JWT or tenant header required |
-| `GET`  | `/tenant/ping` | JWT + `X-Tenant-ID`  | Tenant-scoped probe — echoes the resolved tenant key  |
-| `GET`  | `/admin/ping`  | JWT `PLATFORM_ADMIN` | Admin probe — echoes the caller's `user_id` claim    |
+| `GET`  | `/tenant/ping` | JWT + `X-Tenant-ID`  | Tenant-scoped probe — echoes the resolved tenant key                  |
+| `GET`  | `/admin/ping`  | JWT `PLATFORM_ADMIN` | Admin probe — echoes the caller's `user_id` claim                     |
 
 ### Boards
 
-| Method   | Path                                        | Auth               | Description                                        |
-| :------- | :------------------------------------------ | :----------------- | :------------------------------------------------- |
-| `GET`    | `/boards`                                   | member             | List the calling planner's boards (paged, ≤100)   |
-| `GET`    | `/boards/{id}`                              | member             | Get a board by id                                  |
-| `POST`   | `/boards`                                   | member             | Create a board                                     |
-| `PATCH`  | `/boards/{id}`                              | creator / override | Partially update a board; frozen boards reject 400 |
-| `DELETE` | `/boards/{id}`                              | creator / override | Delete a board and its venues                      |
-| `GET`    | `/boards/{boardId}/venues`                  | member             | List venues on a board                             |
-| `POST`   | `/boards/{boardId}/venues`                  | creator / override | Add a catalog venue to a board                     |
-| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`   | creator / override | Update annotation, options, media, order           |
-| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`   | creator / override | Remove a venue from a board                        |
+| Method   | Path                                      | Auth               | Description                                        |
+| :------- | :---------------------------------------- | :----------------- | :------------------------------------------------- |
+| `GET`    | `/boards`                                 | member             | List the calling planner's boards (paged, ≤100)    |
+| `GET`    | `/boards/{id}`                            | member             | Get a board by id                                  |
+| `POST`   | `/boards`                                 | member             | Create a board                                     |
+| `PATCH`  | `/boards/{id}`                            | creator / override | Partially update a board; frozen boards reject 400 |
+| `DELETE` | `/boards/{id}`                            | creator / override | Delete a board and its venues                      |
+| `GET`    | `/boards/{boardId}/venues`                | member             | List venues on a board                             |
+| `POST`   | `/boards/{boardId}/venues`                | creator / override | Add a catalog venue to a board                     |
+| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Update annotation, options, media, order           |
+| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Remove a venue from a board                        |
 
 ### Participants
 
-| Method   | Path                                  | Auth               | Description                        |
-| :------- | :------------------------------------ | :----------------- | :--------------------------------- |
-| `GET`    | `/boards/{boardId}/participants`      | member             | List participants on a board       |
-| `GET`    | `/boards/{boardId}/participants/{id}` | member             | Get a participant                  |
-| `POST`   | `/boards/{boardId}/participants`      | creator / override | Add a participant                  |
-| `PATCH`  | `/boards/{boardId}/participants/{id}` | creator / override | Update name, role, email gate     |
-| `DELETE` | `/boards/{boardId}/participants/{id}` | creator / override | Remove a participant               |
+| Method   | Path                                  | Auth               | Description                   |
+| :------- | :------------------------------------ | :----------------- | :---------------------------- |
+| `GET`    | `/boards/{boardId}/participants`      | member             | List participants on a board  |
+| `GET`    | `/boards/{boardId}/participants/{id}` | member             | Get a participant             |
+| `POST`   | `/boards/{boardId}/participants`      | creator / override | Add a participant             |
+| `PATCH`  | `/boards/{boardId}/participants/{id}` | creator / override | Update name, role, email gate |
+| `DELETE` | `/boards/{boardId}/participants/{id}` | creator / override | Remove a participant          |
 
 ### Plan of record
 
-| Method   | Path                           | Auth               | Description                       |
-| :------- | :----------------------------- | :----------------- | :-------------------------------- |
-| `GET`    | `/boards/{boardId}/plan`      | member             | List plan items                   |
-| `GET`    | `/boards/{boardId}/plan/{id}` | member             | Get a plan item                   |
-| `POST`   | `/boards/{boardId}/plan`      | creator / override | Create a plan item                |
-| `PATCH`  | `/boards/{boardId}/plan/{id}` | creator / override | Update title, done, order         |
-| `DELETE` | `/boards/{boardId}/plan/{id}` | creator / override | Delete a plan item                |
+| Method   | Path                          | Auth               | Description               |
+| :------- | :---------------------------- | :----------------- | :------------------------ |
+| `GET`    | `/boards/{boardId}/plan`      | member             | List plan items           |
+| `GET`    | `/boards/{boardId}/plan/{id}` | member             | Get a plan item           |
+| `POST`   | `/boards/{boardId}/plan`      | creator / override | Create a plan item        |
+| `PATCH`  | `/boards/{boardId}/plan/{id}` | creator / override | Update title, done, order |
+| `DELETE` | `/boards/{boardId}/plan/{id}` | creator / override | Delete a plan item        |
 
 ### Form answers
 
-| Method   | Path                          | Auth               | Description                                          |
-| :------- | :---------------------------- | :----------------- | :--------------------------------------------------- |
-| `GET`    | `/boards/{boardId}/form`     | member             | List form answers for a board                        |
-| `POST`   | `/boards/{boardId}/form`     | creator / override | Submit an answer (upsert on field key; `answeredBy` is always the calling planner) |
-| `DELETE` | `/boards/{boardId}/form/{id}`| creator / override | Delete a form answer                                 |
+| Method   | Path                          | Auth               | Description                                                                        |
+| :------- | :---------------------------- | :----------------- | :--------------------------------------------------------------------------------- |
+| `GET`    | `/boards/{boardId}/form`      | member             | List form answers for a board                                                      |
+| `POST`   | `/boards/{boardId}/form`      | creator / override | Submit an answer (upsert on field key; `answeredBy` is always the calling planner) |
+| `DELETE` | `/boards/{boardId}/form/{id}` | creator / override | Delete a form answer                                                               |
 
 ### Comments
 
-| Method   | Path                                    | Auth                     | Description                                                       |
-| :------- | :-------------------------------------- | :----------------------- | :---------------------------------------------------------------- |
-| `GET`    | `/boards/{boardId}/comments`           | member                   | List comments; optional `boardVenueId` filter; internal comments only with `includeInternal=true` + owner/admin |
-| `POST`   | `/boards/{boardId}/comments`           | creator / override       | Post a comment — the author is recorded from the JWT, never the body |
-| `PATCH`  | `/boards/{boardId}/comments/{id}/body`| author / override        | Update the body — only the comment's author (or owner/admin)      |
-| `DELETE` | `/boards/{boardId}/comments/{id}`      | author / override        | Delete a comment — only the comment's author (or owner/admin)    |
+| Method   | Path                                   | Auth               | Description                                                                                                     |
+| :------- | :------------------------------------- | :----------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/boards/{boardId}/comments`           | member             | List comments; optional `boardVenueId` filter; internal comments only with `includeInternal=true` + owner/admin |
+| `POST`   | `/boards/{boardId}/comments`           | creator / override | Post a comment — the author is recorded from the JWT, never the body                                            |
+| `PATCH`  | `/boards/{boardId}/comments/{id}/body` | author / override  | Update the body — only the comment's author (or owner/admin)                                                    |
+| `DELETE` | `/boards/{boardId}/comments/{id}`      | author / override  | Delete a comment — only the comment's author (or owner/admin)                                                   |
 
 The author side is always `PLANNER` on this surface. Client-side comments arrive later via the public share-token microsite.
 
 ### Selections
 
-| Method  | Path                              | Auth               | Description                                                                 |
-| :------ | :-------------------------------- | :----------------- | :-------------------------------------------------------------------------- |
-| `GET`   | `/boards/{boardId}/selections`   | member             | List all selections for a board                                             |
-| `POST`  | `/boards/{boardId}/selections`   | creator / override | Upsert a selection (FAVOURITE / MAYBE / REJECTED / CHOSEN); venue and participant must belong to the board |
+| Method | Path                           | Auth               | Description                                                                                                |
+| :----- | :----------------------------- | :----------------- | :--------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/boards/{boardId}/selections` | member             | List all selections for a board                                                                            |
+| `POST` | `/boards/{boardId}/selections` | creator / override | Upsert a selection (FAVOURITE / MAYBE / REJECTED / CHOSEN); venue and participant must belong to the board |
 
 ### Activity
 
-| Method | Path                          | Auth   | Description                                       |
-| :----- | :---------------------------- | :----- | :------------------------------------------------ |
+| Method | Path                         | Auth   | Description                                                     |
+| :----- | :--------------------------- | :----- | :-------------------------------------------------------------- |
 | `GET`  | `/boards/{boardId}/activity` | member | List activity events (filterable by `eventType`, ≤200 per page) |
 
 ### Approval
 
-| Method | Path                          | Auth               | Description                                                                                       |
-| :----- | :---------------------------- | :----------------- | :------------------------------------------------------------------------------------------------ |
-| `GET`  | `/boards/{boardId}/approval` | member             | Get the immutable approval record (404 until approved)                                           |
+| Method | Path                         | Auth               | Description                                                                                                                                                                                                                                                                                        |
+| :----- | :--------------------------- | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/boards/{boardId}/approval` | member             | Get the immutable approval record (404 until approved)                                                                                                                                                                                                                                             |
 | `POST` | `/boards/{boardId}/approval` | creator / override | Approve a board — the service builds the snapshot from live data, computes the SHA-256 content hash, flips the status to `APPROVED` and stamps the timestamp. The caller supplies only the participant id and the agreed venue id, both validated against the board; a second approval returns 400 |
 
 ## Tenant Schema
 
 The service creates its own tables in the `t_{tenantKey}` schema when IAM emits `tenant.created`. Catalog venues are referenced by id and read read-only — no database foreign key crosses the service boundary.
 
-| Table                      | Purpose                                                                            |
-| :------------------------- | :--------------------------------------------------------------------------------- |
-| `salesroom_boards`         | The salesroom itself — slug, share token, title, event context, branding, form field definitions, status, `created_by` |
-| `salesroom_board_venues`   | Picked catalog venues — venue id, position, planner annotation, frozen snapshot, options, media |
-| `salesroom_participants`   | People on the client side — name, email, role, email gate, opened-at timestamp     |
-| `salesroom_plan_items`     | Plan of record — next steps with owner side, due date, done flag, position        |
-| `salesroom_form_answers`   | Answers to the planner's form fields — field key, value, answered-by side (unique per board + field) |
-| `salesroom_comments`       | Two-sided Q&A and notes — board or venue scope, `author_user_id`, author side, internal flag, body |
-| `salesroom_selections`     | Per-participant per-venue selection state — FAVOURITE, MAYBE, REJECTED, CHOSEN (unique per participant + venue) |
-| `salesroom_activity`       | Append-only engagement feed — event type, actor side, jsonb payload                |
-| `salesroom_approvals`      | Immutable approval snapshot — service-built frozen jsonb, SHA-256 content hash, approver identity, timestamp (unique per board) |
+| Table                    | Purpose                                                                                                                         |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| `salesroom_boards`       | The salesroom itself — slug, share token, title, event context, branding, form field definitions, status, `created_by`          |
+| `salesroom_board_venues` | Picked catalog venues — venue id, position, planner annotation, frozen snapshot, options, media                                 |
+| `salesroom_participants` | People on the client side — name, email, role, email gate, opened-at timestamp                                                  |
+| `salesroom_plan_items`   | Plan of record — next steps with owner side, due date, done flag, position                                                      |
+| `salesroom_form_answers` | Answers to the planner's form fields — field key, value, answered-by side (unique per board + field)                            |
+| `salesroom_comments`     | Two-sided Q&A and notes — board or venue scope, `author_user_id`, author side, internal flag, body                              |
+| `salesroom_selections`   | Per-participant per-venue selection state — FAVOURITE, MAYBE, REJECTED, CHOSEN (unique per participant + venue)                 |
+| `salesroom_activity`     | Append-only engagement feed — event type, actor side, jsonb payload                                                             |
+| `salesroom_approvals`    | Immutable approval snapshot — service-built frozen jsonb, SHA-256 content hash, approver identity, timestamp (unique per board) |
 
 ## Gateway
 
@@ -268,10 +268,10 @@ docker compose -f compose.container.yaml up -d
 | Endpoint                   | Description                      |
 | :------------------------- | :------------------------------- |
 | `GET /actuator/health`     | Liveness + readiness probes      |
-| `GET /actuator/info`      | Build info and platform metadata |
-| `GET /actuator/metrics`   | Application metrics              |
-| `GET /actuator/prometheus`| Prometheus scrape endpoint       |
-| `GET /swagger-ui.html`    | API documentation                |
+| `GET /actuator/info`       | Build info and platform metadata |
+| `GET /actuator/metrics`    | Application metrics              |
+| `GET /actuator/prometheus` | Prometheus scrape endpoint       |
+| `GET /swagger-ui.html`     | API documentation                |
 
 ## Project Structure
 
