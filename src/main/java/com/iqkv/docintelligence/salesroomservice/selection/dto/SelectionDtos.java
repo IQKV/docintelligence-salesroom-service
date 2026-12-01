@@ -44,10 +44,10 @@ public final class SelectionDtos {
 
   /**
    * Payload for {@code POST /selections} — upserts state on {@code (participant_id, board_venue_id)}.
+   * The board comes from the path; both the venue and the participant must belong to it.
    * State must be one of: FAVOURITE, MAYBE, REJECTED, CHOSEN.
    */
   public record SelectionUpsertRequest(
-      @NotNull UUID boardId,
       @NotNull UUID boardVenueId,
       @NotNull UUID participantId,
       @NotNull String state) {

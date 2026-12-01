@@ -34,8 +34,9 @@
         SELECT * FROM salesroom_selections WHERE board_venue_id = #{boardVenueId} ORDER BY created_at ASC
     </select>
 
-    <select id="findByParticipantId" resultMap="selectionResultMap">
-        SELECT * FROM salesroom_selections WHERE participant_id = #{participantId} ORDER BY created_at ASC
+    <select id="findByParticipantAndBoardVenue" resultMap="selectionResultMap">
+        SELECT * FROM salesroom_selections
+        WHERE participant_id = #{participantId} AND board_venue_id = #{boardVenueId}
     </select>
 
     <delete id="deleteByBoardId">

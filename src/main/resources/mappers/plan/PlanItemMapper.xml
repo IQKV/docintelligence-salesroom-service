@@ -21,8 +21,8 @@
         VALUES (#{id}, #{boardId}, #{title}, #{ownerSide}, #{dueDate}, #{position})
     </insert>
 
-    <select id="findById" resultMap="planItemResultMap">
-        SELECT * FROM salesroom_plan_items WHERE id = #{id}
+    <select id="findByBoardIdAndId" resultMap="planItemResultMap">
+        SELECT * FROM salesroom_plan_items WHERE board_id = #{boardId} AND id = #{id}
     </select>
 
     <select id="findByBoardId" resultMap="planItemResultMap">

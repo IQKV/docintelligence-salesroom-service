@@ -33,11 +33,13 @@ public interface SelectionMapper {
 
   Optional<Selection> findById(@Param("id") UUID id);
 
+  /** One participant's state for one board venue — used to read back the upserted row. */
+  Optional<Selection> findByParticipantAndBoardVenue(@Param("participantId") UUID participantId,
+                                                     @Param("boardVenueId") UUID boardVenueId);
+
   List<Selection> findByBoardId(@Param("boardId") UUID boardId);
 
   List<Selection> findByBoardVenueId(@Param("boardVenueId") UUID boardVenueId);
-
-  List<Selection> findByParticipantId(@Param("participantId") UUID participantId);
 
   void deleteByBoardId(@Param("boardId") UUID boardId);
 }

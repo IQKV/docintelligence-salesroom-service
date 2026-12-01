@@ -35,10 +35,10 @@ public final class PlanDtoMapper {
         item.getCreatedAt(), item.getUpdatedAt());
   }
 
-  public static PlanItem toEntity(final PlanDtos.PlanItemCreateRequest request) {
+  public static PlanItem toEntity(final UUID boardId, final PlanDtos.PlanItemCreateRequest request) {
     final PlanItem item = new PlanItem();
     item.setId(UUID.randomUUID());
-    item.setBoardId(request.boardId());
+    item.setBoardId(boardId);
     item.setTitle(request.title());
     item.setOwnerSide(request.ownerSide());
     item.setDueDate(request.dueDate());

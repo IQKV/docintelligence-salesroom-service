@@ -50,9 +50,11 @@ import org.springframework.web.bind.annotation.RestController;
  * Tenant-facing REST surface for comments
  * ({@code /api/v1/salesroom/boards/{boardId}/comments}).
  *
- * <p>{@code includeInternal} defaults to {@code false}. Planner callers (TENANT_OWNER/ADMIN/MEMBER)
- * may pass {@code includeInternal=true} to see internal notes; the client-facing microsite
- * always omits them.
+ * <p>Listing is open to any tenant member; internal comments are only returned to
+ * privileged callers ({@code includeInternal=true} + TENANT_OWNER/ADMIN). Posting requires
+ * board ownership. Body updates and deletes are limited to the comment's author, with an
+ * owner/admin override. The comment author is always the JWT caller — the author side is
+ * never taken from the request body.
  */
 @RestController
 @RequestMapping("/api/v1/salesroom/boards/{boardId}/comments")
@@ -68,78 +70,102 @@ public class CommentRestResource {
 
   @GetMapping
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "List board-scoped comments")
+  @Operation(summary = "List comments on a board",
+             description = "Optionally filtered to one venue via the boardVenueId query parameter. "
+                           + "Internal (planner-only) comments are returned only to privileged "
+                           + "callers passing includeInternal=true.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Comment list",
                    content = @Content(schema = @Schema(implementation = CommentDtos.CommentListResponse.class))),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content)
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
   })
-  public ResponseEntity<CommentDtos.CommentListResponse> listByBoard(
+  public ResponseEntity<CommentDtos.CommentListResponse> list(
       @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
       @AuthenticationPrincipal final Jwt jwt,
+      @Parameter(description = "Optional board-venue UUID to scope the thread")
+      @RequestParam(required = false) final UUID boardVenueId,
       @RequestParam(defaultValue = "false") final boolean includeInternal) {
     // Only privileged callers may see internal comments.
     final boolean allowed = includeInternal && isPrivileged(jwt);
-    return ResponseEntity.ok(service.listByBoard(boardId, allowed));
+    return ResponseEntity.ok(service.listByBoard(boardId, boardVenueId, allowed));
   }
 
   @PostMapping
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Post a comment")
+  @Operation(summary = "Post a comment (board creator or owner/admin only)",
+             description = "The author is recorded from the JWT — the author side never comes "
+                           + "from the request body. boardVenueId optionally scopes the comment "
+                           + "to one venue of the board; internal=true marks it planner-only.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
   @ApiResponses({
       @ApiResponse(responseCode = "201", description = "Comment posted",
                    content = @Content(schema = @Schema(implementation = CommentDtos.CommentResponse.class))),
       @ApiResponse(responseCode = "400", description = "Validation failed", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content)
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board or board venue not found", content = @Content)
   })
   public ResponseEntity<CommentDtos.CommentResponse> create(
+      @AuthenticationPrincipal final Jwt jwt,
       @PathVariable final UUID boardId,
       @Valid @RequestBody final CommentDtos.CommentCreateRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(service.create(boardId, request, callerId(jwt), canEditAny(jwt)));
   }
 
   @PatchMapping("/{id}/body")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Update the body of a comment")
+  @Operation(summary = "Update the body of a comment (author or owner/admin only)")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Comment updated",
                    content = @Content(schema = @Schema(implementation = CommentDtos.CommentResponse.class))),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
-      @ApiResponse(responseCode = "404", description = "Comment not found", content = @Content)
+      @ApiResponse(responseCode = "403", description = "Access denied — not the comment author", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Comment not found in this board", content = @Content)
   })
   public ResponseEntity<CommentDtos.CommentResponse> updateBody(
+      @AuthenticationPrincipal final Jwt jwt,
       @PathVariable final UUID boardId,
       @Parameter(description = "Comment UUID") @PathVariable final UUID id,
       @Valid @RequestBody final CommentDtos.CommentUpdateBodyRequest request) {
-    return ResponseEntity.ok(service.updateBody(id, request));
+    return ResponseEntity.ok(
+        service.updateBody(boardId, id, request, callerId(jwt), canEditAny(jwt)));
   }
 
   @DeleteMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Delete a comment")
+  @Operation(summary = "Delete a comment (author or owner/admin only)")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
   @ApiResponses({
       @ApiResponse(responseCode = "204", description = "Comment deleted", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
-      @ApiResponse(responseCode = "404", description = "Comment not found", content = @Content)
+      @ApiResponse(responseCode = "403", description = "Access denied — not the comment author", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Comment not found in this board", content = @Content)
   })
   public ResponseEntity<Void> delete(
+      @AuthenticationPrincipal final Jwt jwt,
       @PathVariable final UUID boardId,
       @Parameter(description = "Comment UUID") @PathVariable final UUID id) {
-    service.delete(id);
+    service.delete(boardId, id, callerId(jwt), canEditAny(jwt));
     return ResponseEntity.noContent().build();
   }
 
-  private static boolean isPrivileged(final Jwt jwt) {
+  private static UUID callerId(final Jwt jwt) {
+    return UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
+  }
+
+  /** Tenant owners and admins may act on any comment and see internal ones. */
+  private static boolean canEditAny(final Jwt jwt) {
     final List<String> authorities = jwt.getClaimAsStringList(JwtClaimNames.AUTHORITIES);
     return authorities != null
-           && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
+        && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
+  }
+
+  private static boolean isPrivileged(final Jwt jwt) {
+    return canEditAny(jwt);
   }
 }

@@ -22,16 +22,22 @@ import com.iqkv.docintelligence.salesroomservice.plan.dto.PlanDtos;
 
 /**
  * Use cases over {@code salesroom_plan_items}.
+ *
+ * <p>Listing is open to any tenant member. Mutations require the caller to be the board's
+ * creator, unless {@code canEditAny} is set (TENANT_OWNER / ADMIN override). Rows resolve
+ * strictly within the given board.
  */
 public interface PlanService {
 
   PlanDtos.PlanItemListResponse listByBoard(UUID boardId);
 
-  PlanDtos.PlanItemResponse getById(UUID id);
+  PlanDtos.PlanItemResponse getById(UUID boardId, UUID id);
 
-  PlanDtos.PlanItemResponse create(PlanDtos.PlanItemCreateRequest request);
+  PlanDtos.PlanItemResponse create(UUID boardId, PlanDtos.PlanItemCreateRequest request,
+                                   UUID actorId, boolean canEditAny);
 
-  PlanDtos.PlanItemResponse patch(UUID id, PlanDtos.PlanItemPatchRequest request);
+  PlanDtos.PlanItemResponse patch(UUID boardId, UUID id, PlanDtos.PlanItemPatchRequest request,
+                                  UUID actorId, boolean canEditAny);
 
-  void delete(UUID id);
+  void delete(UUID boardId, UUID id, UUID actorId, boolean canEditAny);
 }

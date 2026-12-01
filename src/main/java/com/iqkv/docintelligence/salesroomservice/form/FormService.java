@@ -22,17 +22,17 @@ import com.iqkv.docintelligence.salesroomservice.form.dto.FormDtos;
 
 /**
  * Use cases over {@code salesroom_form_answers}.
+ *
+ * <p>Listing is open to any tenant member. Submitting and deleting require the caller to be
+ * the board's creator, unless {@code canEditAny} is set. Answers resolve within the given
+ * board; {@code answeredBy} is always PLANNER on this surface.
  */
 public interface FormService {
 
   FormDtos.FormAnswerListResponse listByBoard(UUID boardId);
 
-  FormDtos.FormAnswerResponse getById(UUID id);
+  FormDtos.FormAnswerResponse submit(UUID boardId, FormDtos.FormAnswerSubmitRequest request,
+                                      UUID actorId, boolean canEditAny);
 
-  /**
-   * Upserts one answer; one answer per {@code (boardId, fieldKey)} is kept.
-   */
-  FormDtos.FormAnswerResponse submit(FormDtos.FormAnswerSubmitRequest request);
-
-  void delete(UUID id);
+  void delete(UUID boardId, UUID id, UUID actorId, boolean canEditAny);
 }

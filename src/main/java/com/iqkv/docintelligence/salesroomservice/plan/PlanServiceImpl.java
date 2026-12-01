@@ -18,8 +18,12 @@ package com.iqkv.docintelligence.salesroomservice.plan;
 
 import java.util.UUID;
 
+import com.iqkv.docintelligence.salesroomservice.board.Board;
+import com.iqkv.docintelligence.salesroomservice.board.BoardMapper;
+import com.iqkv.docintelligence.salesroomservice.board.BoardNotFoundException;
 import com.iqkv.docintelligence.salesroomservice.plan.dto.PlanDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.plan.dto.PlanDtos;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,34 +35,43 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlanServiceImpl implements PlanService {
 
   private final PlanItemMapper mapper;
+  private final BoardMapper boardMapper;
 
-  public PlanServiceImpl(final PlanItemMapper mapper) {
+  public PlanServiceImpl(final PlanItemMapper mapper, final BoardMapper boardMapper) {
     this.mapper = mapper;
+    this.boardMapper = boardMapper;
   }
 
   @Override
   @Transactional(readOnly = true)
   public PlanDtos.PlanItemListResponse listByBoard(final UUID boardId) {
+    requireBoard(boardId);
     return new PlanDtos.PlanItemListResponse(
         mapper.findByBoardId(boardId).stream().map(PlanDtoMapper::toResponse).toList());
   }
 
   @Override
   @Transactional(readOnly = true)
-  public PlanDtos.PlanItemResponse getById(final UUID id) {
-    return PlanDtoMapper.toResponse(require(id));
+  public PlanDtos.PlanItemResponse getById(final UUID boardId, final UUID id) {
+    return PlanDtoMapper.toResponse(require(boardId, id));
   }
 
   @Override
-  public PlanDtos.PlanItemResponse create(final PlanDtos.PlanItemCreateRequest request) {
-    final PlanItem item = PlanDtoMapper.toEntity(request);
+  public PlanDtos.PlanItemResponse create(final UUID boardId,
+                                          final PlanDtos.PlanItemCreateRequest request,
+                                          final UUID actorId, final boolean canEditAny) {
+    requireOwnedBoard(boardId, actorId, canEditAny);
+    final PlanItem item = PlanDtoMapper.toEntity(boardId, request);
     mapper.insert(item);
-    return PlanDtoMapper.toResponse(require(item.getId()));
+    return PlanDtoMapper.toResponse(require(boardId, item.getId()));
   }
 
   @Override
-  public PlanDtos.PlanItemResponse patch(final UUID id, final PlanDtos.PlanItemPatchRequest request) {
-    require(id);
+  public PlanDtos.PlanItemResponse patch(final UUID boardId, final UUID id,
+                                         final PlanDtos.PlanItemPatchRequest request,
+                                         final UUID actorId, final boolean canEditAny) {
+    requireOwnedBoard(boardId, actorId, canEditAny);
+    require(boardId, id);
     if (request.title() != null) {
       mapper.updateTitle(id, request.title());
     }
@@ -74,16 +87,31 @@ public class PlanServiceImpl implements PlanService {
     if (request.position() != null) {
       mapper.updatePosition(id, request.position());
     }
-    return PlanDtoMapper.toResponse(require(id));
+    return PlanDtoMapper.toResponse(require(boardId, id));
   }
 
   @Override
-  public void delete(final UUID id) {
-    require(id);
+  public void delete(final UUID boardId, final UUID id,
+                     final UUID actorId, final boolean canEditAny) {
+    requireOwnedBoard(boardId, actorId, canEditAny);
+    require(boardId, id);
     mapper.deleteById(id);
   }
 
-  private PlanItem require(final UUID id) {
-    return mapper.findById(id).orElseThrow(() -> new PlanItemNotFoundException(id));
+  private Board requireBoard(final UUID boardId) {
+    return boardMapper.findById(boardId)
+        .orElseThrow(() -> new BoardNotFoundException(boardId));
+  }
+
+  private void requireOwnedBoard(final UUID boardId, final UUID actorId, final boolean canEditAny) {
+    final Board board = requireBoard(boardId);
+    if (!canEditAny && !board.getCreatedBy().equals(actorId)) {
+      throw new AccessDeniedException("Only the board creator may modify this board's plan.");
+    }
+  }
+
+  private PlanItem require(final UUID boardId, final UUID id) {
+    return mapper.findByBoardIdAndId(boardId, id)
+        .orElseThrow(() -> new PlanItemNotFoundException(id));
   }
 }

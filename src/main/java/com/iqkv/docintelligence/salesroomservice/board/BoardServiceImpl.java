@@ -20,16 +20,24 @@ import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtos;
+import com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Use cases over {@code salesroom_boards} and {@code salesroom_board_venues}, backed by
  * {@link BoardMapper} and {@link BoardVenueMapper}.
+ *
+ * <p>Ownership: only the board's creator may mutate a board, with a TENANT_OWNER / ADMIN
+ * override. Lifecycle: APPROVED and ARCHIVED boards are immutable — their approval snapshot
+ * would otherwise diverge from the live data.
  */
 @Service
 @Transactional
 public class BoardServiceImpl implements BoardService {
+
+  private static final int MAX_PAGE_SIZE = 100;
 
   private final BoardMapper boardMapper;
   private final BoardVenueMapper boardVenueMapper;
@@ -42,7 +50,8 @@ public class BoardServiceImpl implements BoardService {
   @Override
   @Transactional(readOnly = true)
   public BoardDtos.BoardListResponse listByPlanner(final UUID createdBy, final String status,
-                                                   final int limit, final int offset) {
+                                                   int limit, final int offset) {
+    limit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
     final var items = boardMapper.findByCreatedBy(createdBy, status, limit, offset);
     final long total = boardMapper.countByCreatedBy(createdBy, status);
     return new BoardDtos.BoardListResponse(
@@ -71,8 +80,10 @@ public class BoardServiceImpl implements BoardService {
   }
 
   @Override
-  public BoardDtos.BoardResponse patch(final UUID id, final BoardDtos.BoardPatchRequest request) {
-    requireBoard(id);
+  public BoardDtos.BoardResponse patch(final UUID id, final BoardDtos.BoardPatchRequest request,
+                                       final UUID actorId, final boolean canEditAny) {
+    final Board board = requireOwnedBoard(id, actorId, canEditAny);
+    requireMutable(board);
     if (request.title() != null) {
       boardMapper.updateTitle(id, request.title());
     }
@@ -89,8 +100,8 @@ public class BoardServiceImpl implements BoardService {
   }
 
   @Override
-  public void delete(final UUID id) {
-    requireBoard(id);
+  public void delete(final UUID id, final UUID actorId, final boolean canEditAny) {
+    requireOwnedBoard(id, actorId, canEditAny);
     boardVenueMapper.deleteByBoardId(id);
     boardMapper.deleteById(id);
   }
@@ -109,23 +120,28 @@ public class BoardServiceImpl implements BoardService {
 
   @Override
   @Transactional(readOnly = true)
-  public BoardDtos.BoardVenueResponse getVenue(final UUID boardVenueId) {
-    return BoardDtoMapper.toVenueResponse(requireBoardVenue(boardVenueId));
+  public BoardDtos.BoardVenueResponse getVenue(final UUID boardId, final UUID boardVenueId) {
+    return BoardDtoMapper.toVenueResponse(requireBoardVenue(boardId, boardVenueId));
   }
 
   @Override
   public BoardDtos.BoardVenueResponse addVenue(final UUID boardId,
-                                               final BoardDtos.BoardVenueAddRequest request) {
-    requireBoard(boardId);
+                                               final BoardDtos.BoardVenueAddRequest request,
+                                               final UUID actorId, final boolean canEditAny) {
+    final Board board = requireOwnedBoard(boardId, actorId, canEditAny);
+    requireMutable(board);
     final BoardVenue bv = BoardDtoMapper.toVenueEntity(request, boardId);
     boardVenueMapper.insert(bv);
-    return BoardDtoMapper.toVenueResponse(requireBoardVenue(bv.getId()));
+    return BoardDtoMapper.toVenueResponse(requireBoardVenue(boardId, bv.getId()));
   }
 
   @Override
-  public BoardDtos.BoardVenueResponse patchVenue(final UUID boardVenueId,
-                                                 final BoardDtos.BoardVenuePatchRequest request) {
-    requireBoardVenue(boardVenueId);
+  public BoardDtos.BoardVenueResponse patchVenue(final UUID boardId, final UUID boardVenueId,
+                                                  final BoardDtos.BoardVenuePatchRequest request,
+                                                  final UUID actorId, final boolean canEditAny) {
+    final Board board = requireOwnedBoard(boardId, actorId, canEditAny);
+    requireMutable(board);
+    requireBoardVenue(boardId, boardVenueId);
     if (request.annotation() != null) {
       boardVenueMapper.updateAnnotation(boardVenueId, request.annotation());
     }
@@ -138,12 +154,15 @@ public class BoardServiceImpl implements BoardService {
     if (request.position() != null) {
       boardVenueMapper.updatePosition(boardVenueId, request.position());
     }
-    return BoardDtoMapper.toVenueResponse(requireBoardVenue(boardVenueId));
+    return BoardDtoMapper.toVenueResponse(requireBoardVenue(boardId, boardVenueId));
   }
 
   @Override
-  public void removeVenue(final UUID boardVenueId) {
-    requireBoardVenue(boardVenueId);
+  public void removeVenue(final UUID boardId, final UUID boardVenueId,
+                           final UUID actorId, final boolean canEditAny) {
+    final Board board = requireOwnedBoard(boardId, actorId, canEditAny);
+    requireMutable(board);
+    requireBoardVenue(boardId, boardVenueId);
     boardVenueMapper.deleteById(boardVenueId);
   }
 
@@ -151,7 +170,25 @@ public class BoardServiceImpl implements BoardService {
     return boardMapper.findById(id).orElseThrow(() -> new BoardNotFoundException(id));
   }
 
-  private BoardVenue requireBoardVenue(final UUID id) {
-    return boardVenueMapper.findById(id).orElseThrow(() -> new BoardVenueNotFoundException(id));
+  /** Loads the board and enforces creator ownership, unless the caller holds the override. */
+  private Board requireOwnedBoard(final UUID id, final UUID actorId, final boolean canEditAny) {
+    final Board board = requireBoard(id);
+    if (!canEditAny && !board.getCreatedBy().equals(actorId)) {
+      throw new AccessDeniedException("Only the board creator may modify this board.");
+    }
+    return board;
+  }
+
+  /** Approved and archived boards are frozen — their approval snapshot must stay valid. */
+  private void requireMutable(final Board board) {
+    if ("APPROVED".equals(board.getStatus()) || "ARCHIVED".equals(board.getStatus())) {
+      throw new BadRequestException(
+          "Board " + board.getId() + " is " + board.getStatus() + " and cannot be modified.");
+    }
+  }
+
+  private BoardVenue requireBoardVenue(final UUID boardId, final UUID id) {
+    return boardVenueMapper.findByBoardIdAndId(boardId, id)
+        .orElseThrow(() -> new BoardVenueNotFoundException(id));
   }
 }

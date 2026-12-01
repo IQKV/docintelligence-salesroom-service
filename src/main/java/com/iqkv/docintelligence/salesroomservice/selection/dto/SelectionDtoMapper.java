@@ -34,10 +34,11 @@ public final class SelectionDtoMapper {
         s.getState(), s.getCreatedAt(), s.getUpdatedAt());
   }
 
-  public static Selection toEntity(final SelectionDtos.SelectionUpsertRequest request) {
+  public static Selection toEntity(final UUID boardId,
+                                   final SelectionDtos.SelectionUpsertRequest request) {
     final Selection s = new Selection();
     s.setId(UUID.randomUUID());
-    s.setBoardId(request.boardId());
+    s.setBoardId(boardId);
     s.setBoardVenueId(request.boardVenueId());
     s.setParticipantId(request.participantId());
     s.setState(request.state());

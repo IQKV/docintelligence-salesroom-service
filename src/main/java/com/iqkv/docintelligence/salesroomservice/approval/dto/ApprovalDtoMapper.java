@@ -16,16 +16,12 @@
 
 package com.iqkv.docintelligence.salesroomservice.approval.dto;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
-import java.util.UUID;
-
 import com.iqkv.docintelligence.salesroomservice.approval.Approval;
 
 /**
  * Static translation between {@link Approval} rows and {@link ApprovalDtos} records.
+ * The entity itself is built by the service — the snapshot and hash are never trusted
+ * from the request.
  */
 public final class ApprovalDtoMapper {
 
@@ -42,28 +38,5 @@ public final class ApprovalDtoMapper {
         a.getSnapshot(),
         a.getApproverName(),
         a.getCreatedAt());
-  }
-
-  public static Approval toEntity(final UUID boardId,
-                                  final ApprovalDtos.ApprovalCreateRequest request) {
-    final Approval a = new Approval();
-    a.setId(UUID.randomUUID());
-    a.setBoardId(boardId);
-    a.setParticipantId(request.participantId());
-    a.setApprovedVenueId(request.approvedVenueId());
-    a.setSnapshot(request.snapshot());
-    a.setContentHash(sha256(request.snapshot()));
-    a.setApproverName(request.approverName());
-    return a;
-  }
-
-  private static String sha256(final String input) {
-    try {
-      final MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      final byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(hash);
-    } catch (final NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 not available", e);
-    }
   }
 }

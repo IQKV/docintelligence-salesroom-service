@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Add author_user_id to salesroom_comments so planner-side comments can be gated on
+         their author (update/delete by author or TENANT_OWNER/ADMIN override), the same
+         pattern as venues.created_by. NULL on client-side comments (participant_id set). -->
+
+    <changeSet id="20261130120009-add-comment-author-user-id" author="iqkv">
+
+        <addColumn tableName="salesroom_comments">
+            <column name="author_user_id" type="UUID"/>
+        </addColumn>
+
+        <createIndex tableName="salesroom_comments" indexName="idx_sc_author_user_id">
+            <column name="author_user_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="salesroom_comments" indexName="idx_sc_author_user_id"/>
+            <dropColumn tableName="salesroom_comments" columnName="author_user_id"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

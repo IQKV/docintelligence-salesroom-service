@@ -17,7 +17,6 @@
 package com.iqkv.docintelligence.salesroomservice.form.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -45,14 +44,13 @@ public final class FormDtos {
   }
 
   /**
-   * Payload for submitting or replacing a form answer.
-   * Upserting on {@code (board_id, field_key)} so only one answer per field is kept.
+   * Payload for submitting or replacing a form answer. The board comes from the path;
+   * {@code participantId} optionally links the answer to a board participant.
+   * {@code answeredBy} is derived from the caller — always PLANNER on this surface.
    */
   public record FormAnswerSubmitRequest(
-      @NotNull UUID boardId,
       UUID participantId,
       @NotBlank String fieldKey,
-      @NotBlank String value,
-      @NotNull String answeredBy) {
+      @NotBlank String value) {
   }
 }

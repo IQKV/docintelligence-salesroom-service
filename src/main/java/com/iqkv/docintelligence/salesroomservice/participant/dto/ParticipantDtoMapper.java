@@ -34,10 +34,11 @@ public final class ParticipantDtoMapper {
         p.getRole(), p.isEmailGate(), p.getOpenedAt(), p.getCreatedAt(), p.getUpdatedAt());
   }
 
-  public static Participant toEntity(final ParticipantDtos.ParticipantCreateRequest request) {
+  public static Participant toEntity(final UUID boardId,
+                                     final ParticipantDtos.ParticipantCreateRequest request) {
     final Participant p = new Participant();
     p.setId(UUID.randomUUID());
-    p.setBoardId(request.boardId());
+    p.setBoardId(boardId);
     p.setName(request.name());
     p.setEmail(request.email());
     p.setRole(request.role() != null ? request.role() : "CLIENT_CONTACT");

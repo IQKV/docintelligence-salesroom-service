@@ -31,7 +31,9 @@ public interface ParticipantMapper {
 
   void insert(Participant participant);
 
-  Optional<Participant> findById(@Param("id") UUID id);
+  /** Resolves a participant strictly within the given board. */
+  Optional<Participant> findByBoardIdAndId(@Param("boardId") UUID boardId,
+                                          @Param("id") UUID id);
 
   List<Participant> findByBoardId(@Param("boardId") UUID boardId);
 

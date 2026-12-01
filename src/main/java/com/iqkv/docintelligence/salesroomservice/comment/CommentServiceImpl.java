@@ -16,72 +16,104 @@
 
 package com.iqkv.docintelligence.salesroomservice.comment;
 
+import java.util.List;
 import java.util.UUID;
 
+import com.iqkv.docintelligence.salesroomservice.board.Board;
+import com.iqkv.docintelligence.salesroomservice.board.BoardMapper;
+import com.iqkv.docintelligence.salesroomservice.board.BoardNotFoundException;
+import com.iqkv.docintelligence.salesroomservice.board.BoardVenueMapper;
 import com.iqkv.docintelligence.salesroomservice.comment.dto.CommentDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.comment.dto.CommentDtos;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Use cases over {@code salesroom_comments}, backed by {@link CommentMapper}.
+ *
+ * <p>Authorship: the author is always the calling planner (JWT user_id) — the author side
+ * and identity never come from the request body. Body updates are limited to the comment's
+ * author, with a TENANT_OWNER / ADMIN override; posting and deleting require board
+ * ownership.
  */
 @Service
 @Transactional
 public class CommentServiceImpl implements CommentService {
 
   private final CommentMapper mapper;
+  private final BoardMapper boardMapper;
+  private final BoardVenueMapper boardVenueMapper;
 
-  public CommentServiceImpl(final CommentMapper mapper) {
+  public CommentServiceImpl(final CommentMapper mapper, final BoardMapper boardMapper,
+                            final BoardVenueMapper boardVenueMapper) {
     this.mapper = mapper;
+    this.boardMapper = boardMapper;
+    this.boardVenueMapper = boardVenueMapper;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public CommentDtos.CommentListResponse listByBoard(final UUID boardId,
+  public CommentDtos.CommentListResponse listByBoard(final UUID boardId, final UUID boardVenueId,
                                                      final boolean includeInternal) {
+    requireBoard(boardId);
+    final List<Comment> comments = boardVenueId != null
+        ? mapper.findByBoardVenueId(boardVenueId, includeInternal)
+        : mapper.findByBoardId(boardId, includeInternal);
     return new CommentDtos.CommentListResponse(
-        mapper.findByBoardId(boardId, includeInternal).stream()
-            .map(CommentDtoMapper::toResponse).toList());
+        comments.stream().map(CommentDtoMapper::toResponse).toList());
   }
 
   @Override
-  @Transactional(readOnly = true)
-  public CommentDtos.CommentListResponse listByBoardVenue(final UUID boardVenueId,
-                                                          final boolean includeInternal) {
-    return new CommentDtos.CommentListResponse(
-        mapper.findByBoardVenueId(boardVenueId, includeInternal).stream()
-            .map(CommentDtoMapper::toResponse).toList());
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public CommentDtos.CommentResponse getById(final UUID id) {
-    return CommentDtoMapper.toResponse(require(id));
-  }
-
-  @Override
-  public CommentDtos.CommentResponse create(final CommentDtos.CommentCreateRequest request) {
-    final Comment c = CommentDtoMapper.toEntity(request);
+  public CommentDtos.CommentResponse create(final UUID boardId,
+                                             final CommentDtos.CommentCreateRequest request,
+                                             final UUID actorId, final boolean canEditAny) {
+    requireOwnedBoard(boardId, actorId, canEditAny);
+    if (request.boardVenueId() != null
+        && boardVenueMapper.findByBoardIdAndId(boardId, request.boardVenueId()).isEmpty()) {
+      throw new CommentNotFoundException(request.boardVenueId());
+    }
+    final Comment c = CommentDtoMapper.toEntity(boardId, actorId, request);
     mapper.insert(c);
-    return CommentDtoMapper.toResponse(require(c.getId()));
+    return CommentDtoMapper.toResponse(require(boardId, c.getId()));
   }
 
   @Override
-  public CommentDtos.CommentResponse updateBody(final UUID id,
-                                                final CommentDtos.CommentUpdateBodyRequest request) {
-    require(id);
+  public CommentDtos.CommentResponse updateBody(final UUID boardId, final UUID id,
+                                                 final CommentDtos.CommentUpdateBodyRequest request,
+                                                 final UUID actorId, final boolean canEditAny) {
+    final Comment comment = require(boardId, id);
+    if (!canEditAny && !actorId.equals(comment.getAuthorUserId())) {
+      throw new AccessDeniedException("Only the comment author may edit this comment.");
+    }
     mapper.updateBody(id, request.body());
-    return CommentDtoMapper.toResponse(require(id));
+    return CommentDtoMapper.toResponse(require(boardId, id));
   }
 
   @Override
-  public void delete(final UUID id) {
-    require(id);
+  public void delete(final UUID boardId, final UUID id,
+                     final UUID actorId, final boolean canEditAny) {
+    final Comment comment = require(boardId, id);
+    if (!canEditAny && !actorId.equals(comment.getAuthorUserId())) {
+      throw new AccessDeniedException("Only the comment author may delete this comment.");
+    }
     mapper.deleteById(id);
   }
 
-  private Comment require(final UUID id) {
-    return mapper.findById(id).orElseThrow(() -> new CommentNotFoundException(id));
+  private Board requireBoard(final UUID boardId) {
+    return boardMapper.findById(boardId)
+        .orElseThrow(() -> new BoardNotFoundException(boardId));
+  }
+
+  private void requireOwnedBoard(final UUID boardId, final UUID actorId, final boolean canEditAny) {
+    final Board board = requireBoard(boardId);
+    if (!canEditAny && !board.getCreatedBy().equals(actorId)) {
+      throw new AccessDeniedException("Only the board creator may post on this board.");
+    }
+  }
+
+  private Comment require(final UUID boardId, final UUID id) {
+    return mapper.findByBoardIdAndId(boardId, id)
+        .orElseThrow(() -> new CommentNotFoundException(id));
   }
 }

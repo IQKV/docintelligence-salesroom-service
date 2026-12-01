@@ -5,26 +5,27 @@
 <mapper namespace="com.iqkv.docintelligence.salesroomservice.comment.CommentMapper">
 
     <resultMap id="commentResultMap" type="com.iqkv.docintelligence.salesroomservice.comment.Comment">
-        <id     property="id"            column="id"/>
-        <result property="boardId"       column="board_id"/>
-        <result property="boardVenueId"  column="board_venue_id"/>
-        <result property="participantId" column="participant_id"/>
-        <result property="authorSide"    column="author_side"/>
-        <result property="internal"      column="internal"/>
-        <result property="body"          column="body"/>
-        <result property="createdAt"     column="created_at"/>
-        <result property="updatedAt"     column="updated_at"/>
+        <id     property="id"             column="id"/>
+        <result property="boardId"        column="board_id"/>
+        <result property="boardVenueId"   column="board_venue_id"/>
+        <result property="participantId"  column="participant_id"/>
+        <result property="authorUserId"   column="author_user_id"/>
+        <result property="authorSide"     column="author_side"/>
+        <result property="internal"       column="internal"/>
+        <result property="body"           column="body"/>
+        <result property="createdAt"      column="created_at"/>
+        <result property="updatedAt"      column="updated_at"/>
     </resultMap>
 
     <insert id="insert" parameterType="com.iqkv.docintelligence.salesroomservice.comment.Comment">
         INSERT INTO salesroom_comments
-            (id, board_id, board_venue_id, participant_id, author_side, internal, body)
+            (id, board_id, board_venue_id, participant_id, author_user_id, author_side, internal, body)
         VALUES
-            (#{id}, #{boardId}, #{boardVenueId}, #{participantId}, #{authorSide}, #{internal}, #{body})
+            (#{id}, #{boardId}, #{boardVenueId}, #{participantId}, #{authorUserId}, #{authorSide}, #{internal}, #{body})
     </insert>
 
-    <select id="findById" resultMap="commentResultMap">
-        SELECT * FROM salesroom_comments WHERE id = #{id}
+    <select id="findByBoardIdAndId" resultMap="commentResultMap">
+        SELECT * FROM salesroom_comments WHERE board_id = #{boardId} AND id = #{id}
     </select>
 
     <select id="findByBoardId" resultMap="commentResultMap">

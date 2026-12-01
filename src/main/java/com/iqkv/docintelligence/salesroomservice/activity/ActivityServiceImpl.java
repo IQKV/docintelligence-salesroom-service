@@ -30,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ActivityServiceImpl implements ActivityService {
 
+  private static final int MAX_PAGE_SIZE = 200;
+
   private final ActivityMapper mapper;
 
   public ActivityServiceImpl(final ActivityMapper mapper) {
@@ -39,7 +41,8 @@ public class ActivityServiceImpl implements ActivityService {
   @Override
   @Transactional(readOnly = true)
   public ActivityDtos.ActivityFeedResponse listByBoard(final UUID boardId, final String eventType,
-                                                       final int limit, final int offset) {
+                                                       int limit, final int offset) {
+    limit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
     final var items = mapper.findByBoardId(boardId, eventType, limit, offset);
     final long total = mapper.countByBoardId(boardId, eventType);
     return new ActivityDtos.ActivityFeedResponse(

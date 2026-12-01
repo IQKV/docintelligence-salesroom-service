@@ -15,11 +15,6 @@
         <result property="updatedAt"     column="updated_at"/>
     </resultMap>
 
-    <insert id="insert" parameterType="com.iqkv.docintelligence.salesroomservice.form.FormAnswer">
-        INSERT INTO salesroom_form_answers (id, board_id, participant_id, field_key, value, answered_by)
-        VALUES (#{id}, #{boardId}, #{participantId}, #{fieldKey}, #{value}, #{answeredBy})
-    </insert>
-
     <!-- Upsert: insert or replace the value for an existing (board_id, field_key) pair. -->
     <insert id="upsert" parameterType="com.iqkv.docintelligence.salesroomservice.form.FormAnswer">
         INSERT INTO salesroom_form_answers (id, board_id, participant_id, field_key, value, answered_by)
@@ -32,8 +27,8 @@
             updated_at    = NOW()
     </insert>
 
-    <select id="findById" resultMap="formAnswerResultMap">
-        SELECT * FROM salesroom_form_answers WHERE id = #{id}
+    <select id="findByBoardIdAndId" resultMap="formAnswerResultMap">
+        SELECT * FROM salesroom_form_answers WHERE board_id = #{boardId} AND id = #{id}
     </select>
 
     <select id="findByBoardId" resultMap="formAnswerResultMap">

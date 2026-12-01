@@ -29,16 +29,17 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface FormAnswerMapper {
 
-  void insert(FormAnswer answer);
+  /** Upsert keyed on {@code (board_id, field_key)} — one answer per field. */
+  void upsert(FormAnswer answer);
 
-  Optional<FormAnswer> findById(@Param("id") UUID id);
+  /** Resolves an answer strictly within the given board. */
+  Optional<FormAnswer> findByBoardIdAndId(@Param("boardId") UUID boardId,
+                                          @Param("id") UUID id);
 
   List<FormAnswer> findByBoardId(@Param("boardId") UUID boardId);
 
   Optional<FormAnswer> findByBoardIdAndFieldKey(@Param("boardId") UUID boardId,
                                                 @Param("fieldKey") String fieldKey);
-
-  void upsert(FormAnswer answer);
 
   void deleteById(@Param("id") UUID id);
 

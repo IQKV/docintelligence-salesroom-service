@@ -31,7 +31,9 @@ public interface CommentMapper {
 
   void insert(Comment comment);
 
-  Optional<Comment> findById(@Param("id") UUID id);
+  /** Resolves a comment strictly within the given board. */
+  Optional<Comment> findByBoardIdAndId(@Param("boardId") UUID boardId,
+                                        @Param("id") UUID id);
 
   List<Comment> findByBoardId(@Param("boardId") UUID boardId,
                               @Param("includeInternal") boolean includeInternal);

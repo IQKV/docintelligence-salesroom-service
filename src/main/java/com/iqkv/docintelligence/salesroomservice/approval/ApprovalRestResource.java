@@ -17,9 +17,11 @@
 package com.iqkv.docintelligence.salesroomservice.approval;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.approval.dto.ApprovalDtos;
+import com.iqkv.docintelligence.salesroomservice.infrastructure.security.JwtClaimNames;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -32,6 +34,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,9 +47,9 @@ import org.springframework.web.bind.annotation.RestController;
  * Tenant-facing REST surface for board approvals
  * ({@code /api/v1/salesroom/boards/{boardId}/approval}).
  *
- * <p>Approval is a one-time write that freezes the board. The GET endpoint returns the
- * immutable approval record; the POST endpoint records it, flips the board status to
- * {@code APPROVED}, and returns 409 if already approved.
+ * <p>The approval snapshot is assembled entirely by the service from live board data —
+ * the caller supplies only the participant id and the agreed venue id. The content hash
+ * is computed by the service, so the immutable record cannot be forged.
  */
 @RestController
 @RequestMapping("/api/v1/salesroom/boards/{boardId}/approval")
@@ -63,7 +67,7 @@ public class ApprovalRestResource {
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
   @Operation(
       summary = "Get the approval record for a board",
-      description = "Returns the immutable approval snapshot. Responds 404 when the board has not been approved yet.")
+      description = "Returns the immutable approval snapshot. 404 when the board has not been approved.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Approval record found",
@@ -80,22 +84,35 @@ public class ApprovalRestResource {
   @PostMapping
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
   @Operation(
-      summary = "Approve a board",
-      description = "Records the client approval, freezes a content hash and full snapshot, "
-                    + "and sets the board status to APPROVED. Idempotent in the sense that "
-                    + "a second call returns 400 — approval cannot be re-recorded.")
+      summary = "Approve a board (creator or owner/admin only)",
+      description = "The service assembles the snapshot from live board data and computes the "
+                    + "content hash — no snapshot is trusted from the caller. Returns 400 if the "
+                    + "board is already approved or the participant/venue does not belong to the board.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
   @ApiResponses({
       @ApiResponse(responseCode = "201", description = "Board approved",
                    content = @Content(schema = @Schema(implementation = ApprovalDtos.ApprovalResponse.class))),
-      @ApiResponse(responseCode = "400", description = "Board already approved", content = @Content),
+      @ApiResponse(responseCode = "400", description = "Board already approved or invalid participant/venue", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
       @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
   })
   public ResponseEntity<ApprovalDtos.ApprovalResponse> approve(
+      @AuthenticationPrincipal final Jwt jwt,
       @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
       @Valid @RequestBody final ApprovalDtos.ApprovalCreateRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.approve(boardId, request));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(service.approve(boardId, request, callerId(jwt), canEditAny(jwt)));
+  }
+
+  private static UUID callerId(final Jwt jwt) {
+    return UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
+  }
+
+  /** Tenant owners and admins may approve any board. */
+  private static boolean canEditAny(final Jwt jwt) {
+    final List<String> authorities = jwt.getClaimAsStringList(JwtClaimNames.AUTHORITIES);
+    return authorities != null
+        && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
   }
 }

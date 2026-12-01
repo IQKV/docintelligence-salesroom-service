@@ -47,7 +47,6 @@ public final class PlanDtos {
   }
 
   public record PlanItemCreateRequest(
-      @NotNull UUID boardId,
       @NotBlank String title,
       @NotNull String ownerSide,
       LocalDate dueDate,

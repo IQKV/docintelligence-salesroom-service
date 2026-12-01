@@ -17,6 +17,7 @@
 package com.iqkv.docintelligence.salesroomservice.board;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtos;
@@ -49,8 +50,9 @@ import org.springframework.web.bind.annotation.RestController;
  * Tenant-facing REST surface for salesroom boards
  * ({@code /api/v1/salesroom/boards}).
  *
- * <p>All endpoints require a valid JWT and a resolved tenant context.
- * The {@code createdBy} value is always read from the JWT {@code user_id} claim.
+ * <p>Reads are open to any tenant member. Mutations require the caller to be the board's
+ * creator; TENANT_OWNER and ADMIN callers may mutate any board. The actor identity is
+ * always read from the JWT {@code user_id} claim, never from the request body.
  */
 @RestController
 @RequestMapping("/api/v1/salesroom/boards")
@@ -82,8 +84,7 @@ public class BoardRestResource {
       @RequestParam(required = false) final String status,
       @RequestParam(defaultValue = "20") final int limit,
       @RequestParam(defaultValue = "0") final int offset) {
-    final UUID callerId = callerId(jwt);
-    return ResponseEntity.ok(service.listByPlanner(callerId, status, limit, offset));
+    return ResponseEntity.ok(service.listByPlanner(callerId(jwt), status, limit, offset));
   }
 
   @GetMapping("/{id}")
@@ -118,41 +119,50 @@ public class BoardRestResource {
   public ResponseEntity<BoardDtos.BoardResponse> create(
       @AuthenticationPrincipal final Jwt jwt,
       @Valid @RequestBody final BoardDtos.BoardCreateRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, callerId(jwt)));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(service.create(request, callerId(jwt)));
   }
 
   @PatchMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Partially update a board")
+  @Operation(summary = "Partially update a board (creator or owner/admin only)",
+             description = "Only the board creator may patch a board; TENANT_OWNER and ADMIN "
+                           + "callers may patch any board. Rejected with 400 when the board "
+                           + "is APPROVED or ARCHIVED — an approved board is frozen.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
              description = "8-char alphanumeric tenant key.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Board updated",
                    content = @Content(schema = @Schema(implementation = BoardDtos.BoardResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Board is APPROVED or ARCHIVED", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
       @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
   })
   public ResponseEntity<BoardDtos.BoardResponse> patch(
+      @AuthenticationPrincipal final Jwt jwt,
       @Parameter(description = "Board UUID") @PathVariable final UUID id,
       @RequestBody final BoardDtos.BoardPatchRequest request) {
-    return ResponseEntity.ok(service.patch(id, request));
+    return ResponseEntity.ok(service.patch(id, request, callerId(jwt), canEditAny(jwt)));
   }
 
   @DeleteMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Delete a board")
+  @Operation(summary = "Delete a board (creator or owner/admin only)",
+             description = "Only the board creator may delete a board; TENANT_OWNER and ADMIN "
+                           + "callers may delete any board. Removes the board's venues too.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
              description = "8-char alphanumeric tenant key.")
   @ApiResponses({
       @ApiResponse(responseCode = "204", description = "Board deleted", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied — TENANT_OWNER or ADMIN required", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
       @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
   })
   public ResponseEntity<Void> delete(
+      @AuthenticationPrincipal final Jwt jwt,
       @Parameter(description = "Board UUID") @PathVariable final UUID id) {
-    service.delete(id);
+    service.delete(id, callerId(jwt), canEditAny(jwt));
     return ResponseEntity.noContent().build();
   }
 
@@ -177,61 +187,76 @@ public class BoardRestResource {
 
   @PostMapping("/{boardId}/venues")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Add a venue to a board")
+  @Operation(summary = "Add a venue to a board (creator or owner/admin only)")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
              description = "8-char alphanumeric tenant key.")
   @ApiResponses({
       @ApiResponse(responseCode = "201", description = "Venue added",
                    content = @Content(schema = @Schema(implementation = BoardDtos.BoardVenueResponse.class))),
-      @ApiResponse(responseCode = "400", description = "Validation failed or duplicate venue", content = @Content),
+      @ApiResponse(responseCode = "400", description = "Duplicate venue or board is APPROVED/ARCHIVED", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
       @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
   })
   public ResponseEntity<BoardDtos.BoardVenueResponse> addVenue(
+      @AuthenticationPrincipal final Jwt jwt,
       @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
       @Valid @RequestBody final BoardDtos.BoardVenueAddRequest request) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(service.addVenue(boardId, request));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(service.addVenue(boardId, request, callerId(jwt), canEditAny(jwt)));
   }
 
   @PatchMapping("/{boardId}/venues/{boardVenueId}")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Partially update a board venue")
+  @Operation(summary = "Partially update a board venue (creator or owner/admin only)",
+             description = "The venue must belong to the given board. Only the board creator "
+                           + "may edit it; TENANT_OWNER and ADMIN may edit any board's venue.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
              description = "8-char alphanumeric tenant key.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Venue updated",
                    content = @Content(schema = @Schema(implementation = BoardDtos.BoardVenueResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Board is APPROVED or ARCHIVED", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
-      @ApiResponse(responseCode = "404", description = "Board venue not found", content = @Content)
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board or board venue not found", content = @Content)
   })
   public ResponseEntity<BoardDtos.BoardVenueResponse> patchVenue(
+      @AuthenticationPrincipal final Jwt jwt,
       @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
       @Parameter(description = "Board venue UUID") @PathVariable final UUID boardVenueId,
       @RequestBody final BoardDtos.BoardVenuePatchRequest request) {
-    return ResponseEntity.ok(service.patchVenue(boardVenueId, request));
+    return ResponseEntity.ok(
+        service.patchVenue(boardId, boardVenueId, request, callerId(jwt), canEditAny(jwt)));
   }
 
   @DeleteMapping("/{boardId}/venues/{boardVenueId}")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "Remove a venue from a board")
+  @Operation(summary = "Remove a venue from a board (creator or owner/admin only)")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
              description = "8-char alphanumeric tenant key.")
   @ApiResponses({
       @ApiResponse(responseCode = "204", description = "Venue removed", content = @Content),
       @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
-      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
-      @ApiResponse(responseCode = "404", description = "Board venue not found", content = @Content)
+      @ApiResponse(responseCode = "403", description = "Access denied — not the board creator", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board or board venue not found", content = @Content)
   })
   public ResponseEntity<Void> removeVenue(
+      @AuthenticationPrincipal final Jwt jwt,
       @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
       @Parameter(description = "Board venue UUID") @PathVariable final UUID boardVenueId) {
-    service.removeVenue(boardVenueId);
+    service.removeVenue(boardId, boardVenueId, callerId(jwt), canEditAny(jwt));
     return ResponseEntity.noContent().build();
   }
 
   private static UUID callerId(final Jwt jwt) {
     return UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
+  }
+
+  /** Tenant owners and admins may mutate any board, not just their own. */
+  private static boolean canEditAny(final Jwt jwt) {
+    final List<String> authorities = jwt.getClaimAsStringList(JwtClaimNames.AUTHORITIES);
+    return authorities != null
+        && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
   }
 }

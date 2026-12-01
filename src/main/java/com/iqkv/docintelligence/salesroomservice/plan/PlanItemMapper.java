@@ -32,7 +32,9 @@ public interface PlanItemMapper {
 
   void insert(PlanItem item);
 
-  Optional<PlanItem> findById(@Param("id") UUID id);
+  /** Resolves a plan item strictly within the given board. */
+  Optional<PlanItem> findByBoardIdAndId(@Param("boardId") UUID boardId,
+                                        @Param("id") UUID id);
 
   List<PlanItem> findByBoardId(@Param("boardId") UUID boardId);
 

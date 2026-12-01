@@ -31,9 +31,11 @@ public interface BoardVenueMapper {
 
   void insert(BoardVenue boardVenue);
 
-  Optional<BoardVenue> findById(@Param("id") UUID id);
-
   List<BoardVenue> findByBoardId(@Param("boardId") UUID boardId);
+
+  /** Resolves a board venue strictly within the given board. */
+  Optional<BoardVenue> findByBoardIdAndId(@Param("boardId") UUID boardId,
+                                          @Param("id") UUID id);
 
   Optional<BoardVenue> findByBoardIdAndVenueId(@Param("boardId") UUID boardId,
                                                @Param("venueId") UUID venueId);

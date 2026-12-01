@@ -28,6 +28,8 @@ public class Comment {
   private UUID boardId;
   private UUID boardVenueId;
   private UUID participantId;
+  /** JWT user_id of the planner who posted; null on client-side comments. */
+  private UUID authorUserId;
   private String authorSide;
   private boolean internal;
   private String body;
@@ -64,6 +66,14 @@ public class Comment {
 
   public void setParticipantId(final UUID participantId) {
     this.participantId = participantId;
+  }
+
+  public UUID getAuthorUserId() {
+    return authorUserId;
+  }
+
+  public void setAuthorUserId(final UUID authorUserId) {
+    this.authorUserId = authorUserId;
   }
 
   public String getAuthorSide() {

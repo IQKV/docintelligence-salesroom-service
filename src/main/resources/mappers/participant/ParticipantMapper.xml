@@ -21,8 +21,8 @@
         VALUES (#{id}, #{boardId}, #{name}, #{email}, #{role}, #{emailGate})
     </insert>
 
-    <select id="findById" resultMap="participantResultMap">
-        SELECT * FROM salesroom_participants WHERE id = #{id}
+    <select id="findByBoardIdAndId" resultMap="participantResultMap">
+        SELECT * FROM salesroom_participants WHERE board_id = #{boardId} AND id = #{id}
     </select>
 
     <select id="findByBoardId" resultMap="participantResultMap">

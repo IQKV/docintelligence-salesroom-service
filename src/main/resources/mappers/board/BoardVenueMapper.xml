@@ -26,12 +26,12 @@
              #{annotation}, #{position})
     </insert>
 
-    <select id="findById" resultMap="boardVenueResultMap">
-        SELECT * FROM salesroom_board_venues WHERE id = #{id}
-    </select>
-
     <select id="findByBoardId" resultMap="boardVenueResultMap">
         SELECT * FROM salesroom_board_venues WHERE board_id = #{boardId} ORDER BY position ASC, created_at ASC
+    </select>
+
+    <select id="findByBoardIdAndId" resultMap="boardVenueResultMap">
+        SELECT * FROM salesroom_board_venues WHERE board_id = #{boardId} AND id = #{id}
     </select>
 
     <select id="findByBoardIdAndVenueId" resultMap="boardVenueResultMap">

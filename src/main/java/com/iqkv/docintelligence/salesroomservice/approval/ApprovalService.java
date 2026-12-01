@@ -23,9 +23,9 @@ import com.iqkv.docintelligence.salesroomservice.approval.dto.ApprovalDtos;
 /**
  * Use cases over {@code salesroom_approvals}.
  *
- * <p>An approval is written exactly once per board. {@link #approve} throws
- * {@link com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException}
- * if the board is already approved.
+ * <p>An approval is written exactly once per board. The content snapshot is assembled by
+ * the service from live board, venue and participant data — never accepted from the
+ * caller — and hashed with SHA-256, so the record cannot be forged.
  */
 public interface ApprovalService {
 
@@ -37,10 +37,13 @@ public interface ApprovalService {
   ApprovalDtos.ApprovalResponse getByBoard(UUID boardId);
 
   /**
-   * Records the client approval, freezes the content hash and snapshot, flips the board
-   * status to {@code APPROVED}, and sets {@code approved_at}.
+   * Records the client approval: builds and freezes the snapshot, flips the board status
+   * to {@code APPROVED}, stamps {@code approved_at} and {@code selected_venue_id}.
    *
-   * @throws com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException when the board is already approved
+   * @throws com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException
+   *     when the board is already approved, or the participant or venue does not belong
+   *     to the board
    */
-  ApprovalDtos.ApprovalResponse approve(UUID boardId, ApprovalDtos.ApprovalCreateRequest request);
+  ApprovalDtos.ApprovalResponse approve(UUID boardId, ApprovalDtos.ApprovalCreateRequest request,
+                                         UUID actorId, boolean canEditAny);
 }

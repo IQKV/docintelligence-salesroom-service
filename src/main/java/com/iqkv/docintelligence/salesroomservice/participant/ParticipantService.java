@@ -22,16 +22,25 @@ import com.iqkv.docintelligence.salesroomservice.participant.dto.ParticipantDtos
 
 /**
  * Use cases over {@code salesroom_participants}.
+ *
+ * <p>Listing is open to any tenant member of the owning board. Mutations require the caller
+ * to be the board's creator, unless {@code canEditAny} is set (TENANT_OWNER / ADMIN override).
+ * Rows are always resolved within the given board — a participant id from another board
+ * yields {@link ParticipantNotFoundException}.
  */
 public interface ParticipantService {
 
   ParticipantDtos.ParticipantListResponse listByBoard(UUID boardId);
 
-  ParticipantDtos.ParticipantResponse getById(UUID id);
+  ParticipantDtos.ParticipantResponse getById(UUID boardId, UUID id);
 
-  ParticipantDtos.ParticipantResponse create(ParticipantDtos.ParticipantCreateRequest request);
+  ParticipantDtos.ParticipantResponse create(UUID boardId,
+                                              ParticipantDtos.ParticipantCreateRequest request,
+                                              UUID actorId, boolean canEditAny);
 
-  ParticipantDtos.ParticipantResponse patch(UUID id, ParticipantDtos.ParticipantPatchRequest request);
+  ParticipantDtos.ParticipantResponse patch(UUID boardId, UUID id,
+                                             ParticipantDtos.ParticipantPatchRequest request,
+                                             UUID actorId, boolean canEditAny);
 
-  void delete(UUID id);
+  void delete(UUID boardId, UUID id, UUID actorId, boolean canEditAny);
 }

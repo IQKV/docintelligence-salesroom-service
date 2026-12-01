@@ -17,7 +17,6 @@
 package com.iqkv.docintelligence.salesroomservice.comment.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +34,7 @@ public final class CommentDtos {
       UUID boardId,
       UUID boardVenueId,
       UUID participantId,
+      UUID authorUserId,
       String authorSide,
       boolean internal,
       String body,
@@ -45,11 +45,13 @@ public final class CommentDtos {
   public record CommentListResponse(List<CommentResponse> items) {
   }
 
+  /**
+   * Payload for posting a comment. The board comes from the path. {@code boardVenueId}
+   * optionally scopes the comment to one venue of that board. {@code internal} marks the
+   * note planner-only. The author identity is derived from the JWT — never the body.
+   */
   public record CommentCreateRequest(
-      @NotNull UUID boardId,
       UUID boardVenueId,
-      UUID participantId,
-      @NotNull String authorSide,
       Boolean internal,
       @NotBlank String body) {
   }

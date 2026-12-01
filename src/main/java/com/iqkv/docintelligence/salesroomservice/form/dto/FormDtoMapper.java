@@ -35,14 +35,15 @@ public final class FormDtoMapper {
         a.getCreatedAt(), a.getUpdatedAt());
   }
 
-  public static FormAnswer toEntity(final FormDtos.FormAnswerSubmitRequest request) {
+  public static FormAnswer toEntity(final UUID boardId,
+                                     final FormDtos.FormAnswerSubmitRequest request) {
     final FormAnswer a = new FormAnswer();
     a.setId(UUID.randomUUID());
-    a.setBoardId(request.boardId());
+    a.setBoardId(boardId);
     a.setParticipantId(request.participantId());
     a.setFieldKey(request.fieldKey());
     a.setValue(request.value());
-    a.setAnsweredBy(request.answeredBy());
+    a.setAnsweredBy("PLANNER");
     return a;
   }
 }

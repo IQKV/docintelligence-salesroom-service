@@ -23,10 +23,12 @@ import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtos;
 /**
  * Use cases over {@code salesroom_boards} and {@code salesroom_board_venues}.
  *
+ * <p>Reads are open to any tenant member. Mutations require the caller to be the board's
+ * creator, unless {@code canEditAny} is set (TENANT_OWNER / ADMIN override). Mutations on a
+ * board in status APPROVED or ARCHIVED are rejected — an approved board is frozen.
+ *
  * <p>Every method that takes an id throws {@link BoardNotFoundException} or
- * {@link BoardVenueNotFoundException} when the row does not exist. The {@code createdBy}
- * is always resolved from the caller's JWT by the REST resource and never trusted from the
- * request body.
+ * {@link BoardVenueNotFoundException} when the row does not exist in the given board.
  */
 public interface BoardService {
 
@@ -38,19 +40,23 @@ public interface BoardService {
 
   BoardDtos.BoardResponse create(BoardDtos.BoardCreateRequest request, UUID createdBy);
 
-  BoardDtos.BoardResponse patch(UUID id, BoardDtos.BoardPatchRequest request);
+  BoardDtos.BoardResponse patch(UUID id, BoardDtos.BoardPatchRequest request,
+                                 UUID actorId, boolean canEditAny);
 
-  void delete(UUID id);
+  void delete(UUID id, UUID actorId, boolean canEditAny);
 
   // ─── Board venues ─────────────────────────────────────────────────────────
 
   BoardDtos.BoardVenueListResponse listVenues(UUID boardId);
 
-  BoardDtos.BoardVenueResponse getVenue(UUID boardVenueId);
+  BoardDtos.BoardVenueResponse getVenue(UUID boardId, UUID boardVenueId);
 
-  BoardDtos.BoardVenueResponse addVenue(UUID boardId, BoardDtos.BoardVenueAddRequest request);
+  BoardDtos.BoardVenueResponse addVenue(UUID boardId, BoardDtos.BoardVenueAddRequest request,
+                                        UUID actorId, boolean canEditAny);
 
-  BoardDtos.BoardVenueResponse patchVenue(UUID boardVenueId, BoardDtos.BoardVenuePatchRequest request);
+  BoardDtos.BoardVenueResponse patchVenue(UUID boardId, UUID boardVenueId,
+                                          BoardDtos.BoardVenuePatchRequest request,
+                                          UUID actorId, boolean canEditAny);
 
-  void removeVenue(UUID boardVenueId);
+  void removeVenue(UUID boardId, UUID boardVenueId, UUID actorId, boolean canEditAny);
 }

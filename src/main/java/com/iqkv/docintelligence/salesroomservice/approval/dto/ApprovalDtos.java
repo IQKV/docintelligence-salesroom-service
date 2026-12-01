@@ -16,7 +16,6 @@
 
 package com.iqkv.docintelligence.salesroomservice.approval.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.UUID;
@@ -31,7 +30,7 @@ public final class ApprovalDtos {
 
   /**
    * Full view of one {@code salesroom_approvals} row.
-   * {@code snapshot} is the full jsonb content frozen at approval time.
+   * {@code snapshot} is the jsonb content the service froze at approval time.
    */
   public record ApprovalResponse(
       UUID id,
@@ -45,14 +44,12 @@ public final class ApprovalDtos {
   }
 
   /**
-   * Payload for {@code POST /boards/{boardId}/approval}.
-   * The service builds the content hash and snapshot from live data;
-   * the caller supplies only the participant id and the agreed venue id.
+   * Payload for {@code POST /boards/{boardId}/approval}. Only the identities are
+   * caller-supplied — the service builds the content snapshot from live board data and
+   * computes the hash itself, so the record cannot be forged.
    */
   public record ApprovalCreateRequest(
       @NotNull UUID participantId,
-      @NotNull UUID approvedVenueId,
-      @NotBlank String approverName,
-      @NotBlank String snapshot) {
+      @NotNull UUID approvedVenueId) {
   }
 }

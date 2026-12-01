@@ -18,5 +18,6 @@
     <include file="db/changelog/tenant/20261130120006-create-salesroom-selections.xml"/>
     <include file="db/changelog/tenant/20261130120007-create-salesroom-activity.xml"/>
     <include file="db/changelog/tenant/20261130120008-create-salesroom-approvals.xml"/>
+    <include file="db/changelog/tenant/20261130120009-add-comment-author-user-id.xml"/>
 
 </databaseChangeLog>
