@@ -12,12 +12,10 @@ The Digital Sales Room powers the **Digital Sales Room for Events** — the clie
 - **Immutable approval record** — on approval, every field, file, and decision is locked with a timestamp. No disputes later.
 - **Who it's for** — event agencies pitching venue shortlists to their clients.
 
-The domain slices above are still to be built; this repository currently ships only the platform plumbing and the `ping` reference slice (see [Planned surfaces](#planned-surfaces)).
-
-### What this starter includes
+### What this service includes
 
 - **Venue library access** — reads venues from the shared catalog database via the `com.iqkv:docintelligence-venue` data layer already on the classpath; this service owns pitches, not the venue library
-- **Feature-sliced layout** — one package per vertical feature slice; `ping` ships as the reference slice
+- **Feature-sliced layout** — one package per vertical feature slice; `ping` ships as the reference slice, all eight domain slices are implemented
 - **Three security tiers** — public, tenant JWT (`MEMBER` / `TENANT_OWNER` / `ADMIN`), and platform admin (`PLATFORM_ADMIN`)
 - **Multi-tenant isolation** — tenant context resolved from the `X-Tenant-ID` header or the JWT `tenant_id` claim before every request
 - **Persistence** — PostgreSQL via MyBatis (XML mappers); the same database as `docintelligence-catalog-service` in production; Liquibase manages system and per-tenant schema migrations
@@ -46,15 +44,92 @@ Base path: `/api/v1/salesroom`
 | `GET`  | `/tenant/ping` | JWT + `X-Tenant-ID`  | Tenant-scoped probe — echoes the resolved tenant key                  |
 | `GET`  | `/admin/ping`  | JWT `PLATFORM_ADMIN` | Admin probe — echoes the caller's `user_id` claim                     |
 
-### Planned surfaces
+### Boards
 
-`ping` is the only shipped surface — no domain endpoints exist yet. The slices below are the ones the Digital Sales Room brief calls for:
+| Method   | Path                                        | Auth                        | Description                              |
+| :------- | :------------------------------------------ | :-------------------------- | :--------------------------------------- |
+| `GET`    | `/boards`                                   | JWT + tenant                | List the calling planner's boards        |
+| `GET`    | `/boards/{id}`                              | JWT + tenant                | Get a board by id                        |
+| `POST`   | `/boards`                                   | JWT + tenant                | Create a board                           |
+| `PATCH`  | `/boards/{id}`                              | JWT + tenant                | Partially update a board                 |
+| `DELETE` | `/boards/{id}`                              | JWT `TENANT_OWNER` / `ADMIN` | Delete a board and its venues            |
+| `GET`    | `/boards/{boardId}/venues`                  | JWT + tenant                | List venues on a board                   |
+| `POST`   | `/boards/{boardId}/venues`                  | JWT + tenant                | Add a catalog venue to a board           |
+| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`   | JWT + tenant                | Update annotation, options, media, order |
+| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`   | JWT + tenant                | Remove a venue from a board              |
 
-- **Venue selection** — search the venue library and add venues to a pitch
-- **Sales Room generation** — one click renders the selected venues as a branded, interactive client page
-- **Share links** — client-scoped links that open on any device with no account
-- **Client engagement** — photo and floor-plan browsing, plus per-venue comments and Q&A answered in context
-- **Approval** — client approval locks every field, file, and decision into an immutable, timestamped record
+### Participants
+
+| Method   | Path                                           | Auth                        | Description                        |
+| :------- | :--------------------------------------------- | :-------------------------- | :--------------------------------- |
+| `GET`    | `/boards/{boardId}/participants`               | JWT + tenant                | List participants on a board       |
+| `GET`    | `/boards/{boardId}/participants/{id}`          | JWT + tenant                | Get a participant                  |
+| `POST`   | `/boards/{boardId}/participants`               | JWT + tenant                | Add a participant                  |
+| `PATCH`  | `/boards/{boardId}/participants/{id}`          | JWT + tenant                | Update name, role, email gate      |
+| `DELETE` | `/boards/{boardId}/participants/{id}`          | JWT `TENANT_OWNER` / `ADMIN` | Remove a participant               |
+
+### Plan of record
+
+| Method   | Path                                    | Auth         | Description               |
+| :------- | :-------------------------------------- | :----------- | :------------------------ |
+| `GET`    | `/boards/{boardId}/plan`               | JWT + tenant | List plan items           |
+| `GET`    | `/boards/{boardId}/plan/{id}`          | JWT + tenant | Get a plan item           |
+| `POST`   | `/boards/{boardId}/plan`               | JWT + tenant | Create a plan item        |
+| `PATCH`  | `/boards/{boardId}/plan/{id}`          | JWT + tenant | Update title, done, order |
+| `DELETE` | `/boards/{boardId}/plan/{id}`          | JWT + tenant | Delete a plan item        |
+
+### Form answers
+
+| Method   | Path                              | Auth                        | Description                              |
+| :------- | :-------------------------------- | :-------------------------- | :--------------------------------------- |
+| `GET`    | `/boards/{boardId}/form`         | JWT + tenant                | List form answers for a board            |
+| `POST`   | `/boards/{boardId}/form`         | JWT + tenant                | Submit an answer (upserts on field key)  |
+| `DELETE` | `/boards/{boardId}/form/{id}`    | JWT `TENANT_OWNER` / `ADMIN` | Delete a form answer                     |
+
+### Comments
+
+| Method   | Path                                      | Auth                        | Description                                          |
+| :------- | :---------------------------------------- | :-------------------------- | :--------------------------------------------------- |
+| `GET`    | `/boards/{boardId}/comments`             | JWT + tenant                | List board-scoped comments (`includeInternal` flag)  |
+| `POST`   | `/boards/{boardId}/comments`             | JWT + tenant                | Post a comment                                       |
+| `PATCH`  | `/boards/{boardId}/comments/{id}/body`   | JWT + tenant                | Update the body of a comment                         |
+| `DELETE` | `/boards/{boardId}/comments/{id}`        | JWT `TENANT_OWNER` / `ADMIN` | Delete a comment                                     |
+
+### Selections
+
+| Method  | Path                                | Auth         | Description                                           |
+| :------ | :---------------------------------- | :----------- | :---------------------------------------------------- |
+| `GET`   | `/boards/{boardId}/selections`     | JWT + tenant | List all selections for a board                       |
+| `POST`  | `/boards/{boardId}/selections`     | JWT + tenant | Upsert a selection (FAVOURITE / MAYBE / REJECTED / CHOSEN) |
+
+### Activity
+
+| Method | Path                               | Auth         | Description                                       |
+| :----- | :--------------------------------- | :----------- | :------------------------------------------------ |
+| `GET`  | `/boards/{boardId}/activity`      | JWT + tenant | List activity events (filterable by `eventType`)  |
+
+### Approval
+
+| Method | Path                               | Auth         | Description                                                    |
+| :----- | :--------------------------------- | :----------- | :------------------------------------------------------------- |
+| `GET`  | `/boards/{boardId}/approval`      | JWT + tenant | Get the immutable approval record (404 until approved)         |
+| `POST` | `/boards/{boardId}/approval`      | JWT + tenant | Approve a board — freezes content hash, flips status, stamps timestamp |
+
+## Tenant Schema
+
+The service creates its own tables in the `t_{tenantKey}` schema when IAM emits `tenant.created`. Catalog venues are referenced by id and read read-only — no database foreign key crosses the service boundary.
+
+| Table                      | Purpose                                                                            |
+| :------------------------- | :--------------------------------------------------------------------------------- |
+| `salesroom_boards`         | The salesroom itself — slug, share token, title, event context, branding, form field definitions, status |
+| `salesroom_board_venues`   | Picked catalog venues — venue id, position, annotation, frozen snapshot, options, media |
+| `salesroom_participants`   | People on the client side — name, email, role, email gate, opened-at timestamp     |
+| `salesroom_plan_items`     | Plan of record — next steps with owner side, due date, done flag, position         |
+| `salesroom_form_answers`   | Answers to the planner's form fields — field key, value, answered-by side          |
+| `salesroom_comments`       | Two-sided Q&A and notes — board or venue scope, author side, internal flag, body   |
+| `salesroom_selections`     | Per-participant per-venue selection state — FAVOURITE, MAYBE, REJECTED, CHOSEN     |
+| `salesroom_activity`       | Append-only engagement feed — event type, actor side, jsonb payload                |
+| `salesroom_approvals`      | Immutable approval snapshot — content hash, approver identity, frozen jsonb, timestamp |
 
 ## Tech Stack
 
@@ -72,7 +147,7 @@ Base path: `/api/v1/salesroom`
 
 - **Actuator endpoints** — `health` (liveness + readiness probes), `info`, `metrics`, and `prometheus` exposed on the management port (`8081`)
 - **Structured logging** — JSON log output via the Logstash encoder; every request carries a correlation ID set by `CorrelationIdFilter`
-- **Metrics** — no service-specific custom meters yet; the Micrometer/Prometheus registry exposes the standard JVM, HTTP, and Spring Boot meters
+- **Metrics** — Micrometer/Prometheus registry exposes standard JVM, HTTP, and Spring Boot meters
 
 ## Prerequisites
 
@@ -136,7 +211,7 @@ docker compose up -d
 | `SPRING_AI_OLLAMA_CHAT_OPTIONS_MODEL` | `llama3.2`               | Model to use (must be pulled in Ollama first)             |
 | `ROLLOUT_MODE`                        | `MULTI_TENANT`           | Platform rollout mode                                     |
 
-> Copy `.env.example` to `.env.local` / `.env.uat` / `.env.prd` and fill in values per environment. The defaults point to a local Ollama instance — no API key needed for local development.
+> Copy `.env.example` to `.env.local` / `.env.uat` / `.env.prd` and fill in values per environment.
 > The local Compose stack publishes MinIO on host port `9002` (console on `9003`) — set `OBJECTSTORAGE_ENDPOINT=http://localhost:9002` when running the service outside Docker.
 
 ## Maven Commands
@@ -182,17 +257,20 @@ docker compose -f compose.container.yaml up -d
 
 ```
 src/main/java/com/iqkv/docintelligence/salesroomservice/
-├── ping/            # Reference feature slice — probes for the three security tiers
-├── infrastructure/  # Cross-cutting technical concerns: Spring config, security, messaging, persistence
-│   ├── config/      # @Configuration, properties, global exception handler
-│   ├── security/    # Correlation-id and tenant-extraction filters, JWT claim names
-│   ├── persistence/ # MyBatis / datasource configuration
-│   └── messaging/   # RabbitMQ configuration and tenant provisioning consumer
-├── shared/          # Cross-slice kernel — common exceptions and utilities
-└── SalesRoomServiceApplication.java
+├── board/           # Boards and board venues — the core deal entity
+├── participant/     # Client-side participants and email-gate tracking
+├── plan/            # Plan-of-record items with owner side and due dates
+├── form/            # Form field answers (upsert on board + field key)
+├── comment/         # Two-sided Q&A and internal planner notes
+├── selection/       # Per-participant per-venue selection state
+├── activity/        # Append-only engagement activity feed
+├── approval/        # Immutable client approval snapshot with content hash
+├── ping/            # Reference slice — probes for the three security tiers
+├── infrastructure/  # Cross-cutting concerns: config, security, messaging, persistence
+└── shared/          # Cross-slice kernel — common exceptions and utilities
 ```
 
-New domain features go in as sibling packages next to `ping/` — one package per feature slice, holding its REST resources, service contract and implementation, DTOs and slice exceptions.
+New domain features go in as sibling packages — one package per feature slice, holding its REST resource, service contract and implementation, DTOs and slice exceptions.
 
 ## License
 
@@ -206,15 +284,16 @@ Please read our [Contributing Guidelines](.github/CONTRIBUTING.md) and [Code of 
 
 ## 🧩 Architecture
 
-- **Venue library** — owned by `docintelligence-catalog-service` and read straight from the shared database (same PostgreSQL database in production) via the `com.iqkv:docintelligence-venue` data layer; this service stores only salesroom-scoped records
+- **Venue library** — owned by `docintelligence-catalog-service` and read straight from the shared database via the `com.iqkv:docintelligence-venue` data layer; this service stores only salesroom-scoped records
 - **API tiers** — public (`/ping`), tenant (JWT + resolved tenant context), and platform admin (`PLATFORM_ADMIN`); mirrored per feature slice
 - **Security** — Spring Security + OAuth2 Resource Server; RS256 JWT validated through the IAM JWKS endpoint (deployed) or a classpath PEM key (local dev / tests); `@PreAuthorize` on protected endpoints
-- **Multi-tenancy** — `ROLLOUT_MODE` (`MULTI_TENANT` | `SINGLE_TENANT`) — must be identical across all platform services; tenant data lives in a `t_{tenantKey}` schema
-- **Persistence** — MyBatis with XML mappers + PostgreSQL; Liquibase manages system and per-tenant schema migrations
+- **Multi-tenancy** — `ROLLOUT_MODE` (`MULTI_TENANT` | `SINGLE_TENANT`) — must be identical across all platform services; salesroom data lives in a `t_{tenantKey}` schema alongside the catalog tables
+- **Persistence** — MyBatis with XML mappers + PostgreSQL; Liquibase manages system and per-tenant schema migrations; nine tenant tables ship in `db/changelog/tenant/`
+- **Design rules** — venue ids and asset keys are stored as plain values with no database foreign keys crossing the service boundary; board content is label/value data stored as jsonb so templates are code, not database rows
 - **Object storage** — MinIO S3-compatible client (`OBJECTSTORAGE_*`); the `salesroom-assets` bucket stays private and clients receive presigned URLs
 - **Messaging** — RabbitMQ consumer for IAM tenant provisioning events (`tenant.created` / `tenant.updated`) bound to the shared `iqkv.events` exchange; `iqkv.messaging.rabbitmq.enabled` toggle — disabled in base profile, enabled per environment
-- **AI** — Ollama connectivity configured via `spring.ai.ollama.*` (`SPRING_AI_OLLAMA_BASE_URL`, `SPRING_AI_OLLAMA_CHAT_OPTIONS_MODEL`, `SPRING_AI_OLLAMA_EMBEDDING_MODEL`); no AI feature slice ships yet
+- **AI** — Ollama connectivity configured via `spring.ai.ollama.*`; no AI feature slice ships yet
 - **Observability** — Micrometer + Prometheus; structured JSON logging with Logstash encoder; health probes for Kubernetes readiness/liveness
-- **Quality Tools** — Checkstyle, JaCoCo (60% gate), ArchUnit, commit convention enforcement
+- **Quality tools** — Checkstyle, JaCoCo (60% gate), ArchUnit, commit convention enforcement
 
 > See [AGENTS.md](AGENTS.md) for repository structure, feature-slice conventions, and agent guidelines.
