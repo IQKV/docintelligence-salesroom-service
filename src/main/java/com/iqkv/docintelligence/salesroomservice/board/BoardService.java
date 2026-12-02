@@ -34,6 +34,8 @@ public interface BoardService {
 
   BoardDtos.BoardListResponse listByPlanner(UUID createdBy, String status, int limit, int offset);
 
+  BoardDtos.BoardCountResponse countByTenant(String status);
+
   BoardDtos.BoardResponse getById(UUID id);
 
   BoardDtos.BoardResponse getBySlug(String slug);
@@ -48,6 +50,8 @@ public interface BoardService {
   // ─── Board venues ─────────────────────────────────────────────────────────
 
   BoardDtos.BoardVenueListResponse listVenues(UUID boardId);
+
+  BoardDtos.BoardVenueCountResponse countVenues(UUID boardId);
 
   BoardDtos.BoardVenueResponse getVenue(UUID boardId, UUID boardVenueId);
 

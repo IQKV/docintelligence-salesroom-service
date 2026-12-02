@@ -32,6 +32,8 @@ public interface ParticipantService {
 
   ParticipantDtos.ParticipantListResponse listByBoard(UUID boardId);
 
+  ParticipantDtos.ParticipantCountResponse countByBoard(UUID boardId);
+
   ParticipantDtos.ParticipantResponse getById(UUID boardId, UUID id);
 
   ParticipantDtos.ParticipantResponse create(UUID boardId,

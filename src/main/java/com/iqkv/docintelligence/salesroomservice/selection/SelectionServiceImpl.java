@@ -66,6 +66,13 @@ public class SelectionServiceImpl implements SelectionService {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public SelectionDtos.SelectionCountResponse countByBoard(final UUID boardId) {
+    requireBoard(boardId);
+    return new SelectionDtos.SelectionCountResponse(boardId, mapper.countByBoardId(boardId));
+  }
+
+  @Override
   public SelectionDtos.SelectionResponse upsert(final UUID boardId,
                                                 final SelectionDtos.SelectionUpsertRequest request,
                                                 final UUID actorId, final boolean canEditAny) {

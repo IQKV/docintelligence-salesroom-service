@@ -31,6 +31,8 @@ public interface FormService {
 
   FormDtos.FormAnswerListResponse listByBoard(UUID boardId);
 
+  FormDtos.FormAnswerCountResponse countByBoard(UUID boardId);
+
   FormDtos.FormAnswerResponse submit(UUID boardId, FormDtos.FormAnswerSubmitRequest request,
                                       UUID actorId, boolean canEditAny);
 

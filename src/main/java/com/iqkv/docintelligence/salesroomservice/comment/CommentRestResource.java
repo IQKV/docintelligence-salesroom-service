@@ -93,6 +93,29 @@ public class CommentRestResource {
     return ResponseEntity.ok(service.listByBoard(boardId, boardVenueId, allowed));
   }
 
+  @GetMapping("/count")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Count comments on a board",
+             description = "Optionally scoped to a board venue. Internal comments are counted "
+                           + "only for tenant owners and admins when includeInternal=true.")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Comment count",
+                   content = @Content(schema = @Schema(implementation = CommentDtos.CommentCountResponse.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board or board venue not found", content = @Content)
+  })
+  public ResponseEntity<CommentDtos.CommentCountResponse> count(
+      @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
+      @AuthenticationPrincipal final Jwt jwt,
+      @Parameter(description = "Optional board-venue UUID to scope the count")
+      @RequestParam(required = false) final UUID boardVenueId,
+      @RequestParam(defaultValue = "false") final boolean includeInternal) {
+    final boolean allowed = includeInternal && isPrivileged(jwt);
+    return ResponseEntity.ok(service.countByBoard(boardId, boardVenueId, allowed));
+  }
+
   @PostMapping
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
   @Operation(summary = "Post a comment (board creator or owner/admin only)",

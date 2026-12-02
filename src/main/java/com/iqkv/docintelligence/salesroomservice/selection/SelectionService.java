@@ -31,7 +31,11 @@ public interface SelectionService {
 
   SelectionDtos.SelectionListResponse listByBoard(UUID boardId);
 
-  /** Upserts state on {@code (participant_id, board_venue_id)}, both validated against the board. */
+  SelectionDtos.SelectionCountResponse countByBoard(UUID boardId);
+
+  /**
+   * Upserts state on {@code (participant_id, board_venue_id)}, both validated against the board.
+   */
   SelectionDtos.SelectionResponse upsert(UUID boardId, SelectionDtos.SelectionUpsertRequest request,
                                          UUID actorId, boolean canEditAny);
 }

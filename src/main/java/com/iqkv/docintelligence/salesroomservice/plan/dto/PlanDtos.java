@@ -46,6 +46,9 @@ public final class PlanDtos {
   public record PlanItemListResponse(List<PlanItemResponse> items) {
   }
 
+  public record PlanItemCountResponse(UUID boardId, long total) {
+  }
+
   public record PlanItemCreateRequest(
       @NotBlank String title,
       @NotNull String ownerSide,

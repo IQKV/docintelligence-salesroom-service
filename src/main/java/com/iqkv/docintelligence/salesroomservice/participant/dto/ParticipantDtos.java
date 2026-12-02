@@ -45,6 +45,9 @@ public final class ParticipantDtos {
   public record ParticipantListResponse(List<ParticipantResponse> items) {
   }
 
+  public record ParticipantCountResponse(UUID boardId, long total) {
+  }
+
   public record ParticipantCreateRequest(
       @NotBlank String name,
       @NotBlank @Email String email,

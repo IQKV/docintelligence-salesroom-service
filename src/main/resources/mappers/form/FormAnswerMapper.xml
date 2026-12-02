@@ -35,6 +35,10 @@
         SELECT * FROM salesroom_form_answers WHERE board_id = #{boardId} ORDER BY field_key ASC
     </select>
 
+    <select id="countByBoardId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_form_answers WHERE board_id = #{boardId}
+    </select>
+
     <select id="findByBoardIdAndFieldKey" resultMap="formAnswerResultMap">
         SELECT * FROM salesroom_form_answers WHERE board_id = #{boardId} AND field_key = #{fieldKey}
     </select>

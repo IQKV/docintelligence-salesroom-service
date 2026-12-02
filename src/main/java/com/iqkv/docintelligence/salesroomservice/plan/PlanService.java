@@ -31,6 +31,8 @@ public interface PlanService {
 
   PlanDtos.PlanItemListResponse listByBoard(UUID boardId);
 
+  PlanDtos.PlanItemCountResponse countByBoard(UUID boardId);
+
   PlanDtos.PlanItemResponse getById(UUID boardId, UUID id);
 
   PlanDtos.PlanItemResponse create(UUID boardId, PlanDtos.PlanItemCreateRequest request,

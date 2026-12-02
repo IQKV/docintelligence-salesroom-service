@@ -60,6 +60,12 @@ public class BoardServiceImpl implements BoardService {
 
   @Override
   @Transactional(readOnly = true)
+  public BoardDtos.BoardCountResponse countByTenant(final String status) {
+    return new BoardDtos.BoardCountResponse(status, boardMapper.countByStatus(status));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public BoardDtos.BoardResponse getById(final UUID id) {
     return BoardDtoMapper.toResponse(requireBoard(id));
   }
@@ -116,6 +122,13 @@ public class BoardServiceImpl implements BoardService {
         boardVenueMapper.findByBoardId(boardId).stream()
             .map(BoardDtoMapper::toVenueResponse)
             .toList());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public BoardDtos.BoardVenueCountResponse countVenues(final UUID boardId) {
+    requireBoard(boardId);
+    return new BoardDtos.BoardVenueCountResponse(boardId, boardVenueMapper.countByBoardId(boardId));
   }
 
   @Override

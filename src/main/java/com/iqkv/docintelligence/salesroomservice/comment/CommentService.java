@@ -36,6 +36,9 @@ public interface CommentService {
   CommentDtos.CommentListResponse listByBoard(UUID boardId, UUID boardVenueId,
                                               boolean includeInternal);
 
+  CommentDtos.CommentCountResponse countByBoard(UUID boardId, UUID boardVenueId,
+                                                boolean includeInternal);
+
   CommentDtos.CommentResponse create(UUID boardId, CommentDtos.CommentCreateRequest request,
                                      UUID actorId, boolean canEditAny);
 

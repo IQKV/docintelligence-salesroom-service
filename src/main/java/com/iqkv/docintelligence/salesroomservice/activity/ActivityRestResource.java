@@ -69,4 +69,22 @@ public class ActivityRestResource {
       @RequestParam(defaultValue = "0") final int offset) {
     return ResponseEntity.ok(service.listByBoard(boardId, eventType, limit, offset));
   }
+
+  @GetMapping("/count")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Count activity events for a board",
+             description = "Optionally filters the tenant-scoped count by eventType.")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Activity count",
+                   content = @Content(schema = @Schema(implementation = ActivityDtos.ActivityCountResponse.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
+  })
+  public ResponseEntity<ActivityDtos.ActivityCountResponse> count(
+      @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
+      @RequestParam(required = false) final String eventType) {
+    return ResponseEntity.ok(service.countByBoard(boardId, eventType));
+  }
 }

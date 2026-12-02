@@ -39,6 +39,8 @@ public interface SelectionMapper {
 
   List<Selection> findByBoardId(@Param("boardId") UUID boardId);
 
+  long countByBoardId(@Param("boardId") UUID boardId);
+
   List<Selection> findByBoardVenueId(@Param("boardVenueId") UUID boardVenueId);
 
   void deleteByBoardId(@Param("boardId") UUID boardId);

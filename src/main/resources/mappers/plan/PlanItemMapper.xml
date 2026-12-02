@@ -31,6 +31,10 @@
         ORDER BY position ASC, created_at ASC
     </select>
 
+    <select id="countByBoardId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_plan_items WHERE board_id = #{boardId}
+    </select>
+
     <update id="updateTitle">
         UPDATE salesroom_plan_items SET title = #{title}, updated_at = NOW() WHERE id = #{id}
     </update>

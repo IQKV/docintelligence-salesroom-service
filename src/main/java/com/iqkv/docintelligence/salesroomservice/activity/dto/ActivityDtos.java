@@ -42,6 +42,9 @@ public final class ActivityDtos {
   public record ActivityFeedResponse(List<ActivityEntryResponse> items, long totalElements) {
   }
 
+  public record ActivityCountResponse(UUID boardId, String eventType, long total) {
+  }
+
   /**
    * Payload for recording an activity event. Used internally by other slices
    * and optionally exposed for direct recording.

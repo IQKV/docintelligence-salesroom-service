@@ -38,8 +38,15 @@ public interface CommentMapper {
   List<Comment> findByBoardId(@Param("boardId") UUID boardId,
                               @Param("includeInternal") boolean includeInternal);
 
+  long countByBoardId(@Param("boardId") UUID boardId,
+                      @Param("includeInternal") boolean includeInternal);
+
   List<Comment> findByBoardVenueId(@Param("boardVenueId") UUID boardVenueId,
                                    @Param("includeInternal") boolean includeInternal);
+
+  long countByBoardVenueId(@Param("boardId") UUID boardId,
+                           @Param("boardVenueId") UUID boardVenueId,
+                           @Param("includeInternal") boolean includeInternal);
 
   void updateBody(@Param("id") UUID id, @Param("body") String body);
 

@@ -52,6 +52,13 @@ public class PlanServiceImpl implements PlanService {
 
   @Override
   @Transactional(readOnly = true)
+  public PlanDtos.PlanItemCountResponse countByBoard(final UUID boardId) {
+    requireBoard(boardId);
+    return new PlanDtos.PlanItemCountResponse(boardId, mapper.countByBoardId(boardId));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public PlanDtos.PlanItemResponse getById(final UUID boardId, final UUID id) {
     return PlanDtoMapper.toResponse(require(boardId, id));
   }

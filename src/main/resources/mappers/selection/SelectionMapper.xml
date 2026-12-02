@@ -30,6 +30,10 @@
         SELECT * FROM salesroom_selections WHERE board_id = #{boardId} ORDER BY created_at ASC
     </select>
 
+    <select id="countByBoardId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_selections WHERE board_id = #{boardId}
+    </select>
+
     <select id="findByBoardVenueId" resultMap="selectionResultMap">
         SELECT * FROM salesroom_selections WHERE board_venue_id = #{boardVenueId} ORDER BY created_at ASC
     </select>

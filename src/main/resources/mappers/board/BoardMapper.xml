@@ -56,6 +56,13 @@
         <if test="status != null">AND status = #{status}</if>
     </select>
 
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(*) FROM salesroom_boards
+        <where>
+            <if test="status != null">status = #{status}</if>
+        </where>
+    </select>
+
     <update id="updateTitle">
         UPDATE salesroom_boards SET title = #{title}, updated_at = NOW() WHERE id = #{id}
     </update>

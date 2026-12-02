@@ -39,4 +39,19 @@ public final class ApprovalDtoMapper {
         a.getApproverName(),
         a.getCreatedAt());
   }
+
+  /**
+   * Creates an {@link Approval} entity from the caller-supplied ids.
+   * The service is responsible for filling {@code snapshot}, {@code contentHash}, and
+   * {@code approverName} before persisting.
+   */
+  public static Approval toEntity(final java.util.UUID boardId,
+                                  final ApprovalDtos.ApprovalCreateRequest request) {
+    final var approval = new Approval();
+    approval.setId(java.util.UUID.randomUUID());
+    approval.setBoardId(boardId);
+    approval.setParticipantId(request.participantId());
+    approval.setApprovedVenueId(request.approvedVenueId());
+    return approval;
+  }
 }

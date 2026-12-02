@@ -35,11 +35,23 @@
         ORDER BY created_at ASC
     </select>
 
+    <select id="countByBoardId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_comments
+        WHERE board_id = #{boardId}
+        <if test="!includeInternal">AND internal = false</if>
+    </select>
+
     <select id="findByBoardVenueId" resultMap="commentResultMap">
         SELECT * FROM salesroom_comments
         WHERE board_venue_id = #{boardVenueId}
         <if test="!includeInternal">AND internal = false</if>
         ORDER BY created_at ASC
+    </select>
+
+    <select id="countByBoardVenueId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_comments
+        WHERE board_id = #{boardId} AND board_venue_id = #{boardVenueId}
+        <if test="!includeInternal">AND internal = false</if>
     </select>
 
     <update id="updateBody">

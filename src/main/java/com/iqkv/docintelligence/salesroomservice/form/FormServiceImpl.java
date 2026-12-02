@@ -56,6 +56,13 @@ public class FormServiceImpl implements FormService {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public FormDtos.FormAnswerCountResponse countByBoard(final UUID boardId) {
+    requireBoard(boardId);
+    return new FormDtos.FormAnswerCountResponse(boardId, mapper.countByBoardId(boardId));
+  }
+
+  @Override
   public FormDtos.FormAnswerResponse submit(final UUID boardId,
                                              final FormDtos.FormAnswerSubmitRequest request,
                                              final UUID actorId, final boolean canEditAny) {

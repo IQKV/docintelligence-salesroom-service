@@ -27,6 +27,8 @@ public interface ActivityService {
 
   ActivityDtos.ActivityFeedResponse listByBoard(UUID boardId, String eventType, int limit, int offset);
 
+  ActivityDtos.ActivityCountResponse countByBoard(UUID boardId, String eventType);
+
   /**
    * Records one activity event. Called by other slices as well as the REST surface.
    */

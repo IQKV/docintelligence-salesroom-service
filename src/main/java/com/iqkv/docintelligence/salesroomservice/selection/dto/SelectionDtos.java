@@ -42,6 +42,9 @@ public final class SelectionDtos {
   public record SelectionListResponse(List<SelectionResponse> items) {
   }
 
+  public record SelectionCountResponse(UUID boardId, long total) {
+  }
+
   /**
    * Payload for {@code POST /selections} — upserts state on {@code (participant_id, board_venue_id)}.
    * The board comes from the path; both the venue and the participant must belong to it.

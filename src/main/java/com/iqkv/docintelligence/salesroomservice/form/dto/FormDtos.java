@@ -43,6 +43,9 @@ public final class FormDtos {
   public record FormAnswerListResponse(List<FormAnswerResponse> items) {
   }
 
+  public record FormAnswerCountResponse(UUID boardId, long total) {
+  }
+
   /**
    * Payload for submitting or replacing a form answer. The board comes from the path;
    * {@code participantId} optionally links the answer to a board participant.

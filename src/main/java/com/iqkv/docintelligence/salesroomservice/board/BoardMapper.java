@@ -44,6 +44,8 @@ public interface BoardMapper {
 
   long countByCreatedBy(@Param("createdBy") UUID createdBy, @Param("status") String status);
 
+  long countByStatus(@Param("status") String status);
+
   void updateTitle(@Param("id") UUID id, @Param("title") String title);
 
   void updateStatus(@Param("id") UUID id, @Param("status") String status);

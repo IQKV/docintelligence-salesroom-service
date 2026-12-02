@@ -58,6 +58,9 @@ public final class BoardDtos {
   public record BoardListResponse(List<BoardResponse> items, long totalElements) {
   }
 
+  public record BoardCountResponse(String status, long total) {
+  }
+
   // ─── Board write requests ─────────────────────────────────────────────────
 
   /**
@@ -102,6 +105,9 @@ public final class BoardDtos {
    * Ordered list of board venues.
    */
   public record BoardVenueListResponse(List<BoardVenueResponse> items) {
+  }
+
+  public record BoardVenueCountResponse(UUID boardId, long total) {
   }
 
   // ─── BoardVenue write requests ────────────────────────────────────────────

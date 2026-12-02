@@ -33,6 +33,8 @@ public interface BoardVenueMapper {
 
   List<BoardVenue> findByBoardId(@Param("boardId") UUID boardId);
 
+  long countByBoardId(@Param("boardId") UUID boardId);
+
   /** Resolves a board venue strictly within the given board. */
   Optional<BoardVenue> findByBoardIdAndId(@Param("boardId") UUID boardId,
                                           @Param("id") UUID id);

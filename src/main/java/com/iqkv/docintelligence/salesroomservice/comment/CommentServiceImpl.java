@@ -23,6 +23,7 @@ import com.iqkv.docintelligence.salesroomservice.board.Board;
 import com.iqkv.docintelligence.salesroomservice.board.BoardMapper;
 import com.iqkv.docintelligence.salesroomservice.board.BoardNotFoundException;
 import com.iqkv.docintelligence.salesroomservice.board.BoardVenueMapper;
+import com.iqkv.docintelligence.salesroomservice.board.BoardVenueNotFoundException;
 import com.iqkv.docintelligence.salesroomservice.comment.dto.CommentDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.comment.dto.CommentDtos;
 import org.springframework.security.access.AccessDeniedException;
@@ -62,6 +63,23 @@ public class CommentServiceImpl implements CommentService {
         : mapper.findByBoardId(boardId, includeInternal);
     return new CommentDtos.CommentListResponse(
         comments.stream().map(CommentDtoMapper::toResponse).toList());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public CommentDtos.CommentCountResponse countByBoard(final UUID boardId,
+                                                        final UUID boardVenueId,
+                                                        final boolean includeInternal) {
+    requireBoard(boardId);
+    final long total;
+    if (boardVenueId == null) {
+      total = mapper.countByBoardId(boardId, includeInternal);
+    } else {
+      boardVenueMapper.findByBoardIdAndId(boardId, boardVenueId)
+          .orElseThrow(() -> new BoardVenueNotFoundException(boardVenueId));
+      total = mapper.countByBoardVenueId(boardId, boardVenueId, includeInternal);
+    }
+    return new CommentDtos.CommentCountResponse(boardId, boardVenueId, total);
   }
 
   @Override

@@ -38,6 +38,8 @@ public interface PlanItemMapper {
 
   List<PlanItem> findByBoardId(@Param("boardId") UUID boardId);
 
+  long countByBoardId(@Param("boardId") UUID boardId);
+
   void updateTitle(@Param("id") UUID id, @Param("title") String title);
 
   void updateOwnerSide(@Param("id") UUID id, @Param("ownerSide") String ownerSide);

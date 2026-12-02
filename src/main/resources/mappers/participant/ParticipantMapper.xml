@@ -29,6 +29,10 @@
         SELECT * FROM salesroom_participants WHERE board_id = #{boardId} ORDER BY created_at ASC
     </select>
 
+    <select id="countByBoardId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_participants WHERE board_id = #{boardId}
+    </select>
+
     <select id="findByBoardIdAndEmail" resultMap="participantResultMap">
         SELECT * FROM salesroom_participants WHERE board_id = #{boardId} AND email = #{email}
     </select>

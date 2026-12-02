@@ -81,6 +81,22 @@ public class PlanRestResource {
     return ResponseEntity.ok(service.listByBoard(boardId));
   }
 
+  @GetMapping("/count")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Count plan items for a board")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false)
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Plan item count",
+                   content = @Content(schema = @Schema(implementation = PlanDtos.PlanItemCountResponse.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
+  })
+  public ResponseEntity<PlanDtos.PlanItemCountResponse> count(
+      @Parameter(description = "Board UUID") @PathVariable final UUID boardId) {
+    return ResponseEntity.ok(service.countByBoard(boardId));
+  }
+
   @GetMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
   @Operation(summary = "Get a plan item")

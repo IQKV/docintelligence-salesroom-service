@@ -37,6 +37,8 @@ public interface ParticipantMapper {
 
   List<Participant> findByBoardId(@Param("boardId") UUID boardId);
 
+  long countByBoardId(@Param("boardId") UUID boardId);
+
   Optional<Participant> findByBoardIdAndEmail(@Param("boardId") UUID boardId,
                                               @Param("email") String email);
 

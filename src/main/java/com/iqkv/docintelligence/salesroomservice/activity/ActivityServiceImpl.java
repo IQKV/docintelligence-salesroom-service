@@ -20,6 +20,8 @@ import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.activity.dto.ActivityDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.activity.dto.ActivityDtos;
+import com.iqkv.docintelligence.salesroomservice.board.BoardMapper;
+import com.iqkv.docintelligence.salesroomservice.board.BoardNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,9 +35,11 @@ public class ActivityServiceImpl implements ActivityService {
   private static final int MAX_PAGE_SIZE = 200;
 
   private final ActivityMapper mapper;
+  private final BoardMapper boardMapper;
 
-  public ActivityServiceImpl(final ActivityMapper mapper) {
+  public ActivityServiceImpl(final ActivityMapper mapper, final BoardMapper boardMapper) {
     this.mapper = mapper;
+    this.boardMapper = boardMapper;
   }
 
   @Override
@@ -47,6 +51,16 @@ public class ActivityServiceImpl implements ActivityService {
     final long total = mapper.countByBoardId(boardId, eventType);
     return new ActivityDtos.ActivityFeedResponse(
         items.stream().map(ActivityDtoMapper::toResponse).toList(), total);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ActivityDtos.ActivityCountResponse countByBoard(final UUID boardId,
+                                                         final String eventType) {
+    boardMapper.findById(boardId)
+        .orElseThrow(() -> new BoardNotFoundException(boardId));
+    return new ActivityDtos.ActivityCountResponse(
+        boardId, eventType, mapper.countByBoardId(boardId, eventType));
   }
 
   @Override

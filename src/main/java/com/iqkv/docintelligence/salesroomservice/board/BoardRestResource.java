@@ -87,6 +87,24 @@ public class BoardRestResource {
     return ResponseEntity.ok(service.listByPlanner(callerId(jwt), status, limit, offset));
   }
 
+  @GetMapping("/count")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Count boards in the current tenant",
+             description = "Counts all boards in the resolved tenant schema, independent of creator. "
+                           + "Optionally filters by status.")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Board count",
+                   content = @Content(schema = @Schema(implementation = BoardDtos.BoardCountResponse.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content)
+  })
+  public ResponseEntity<BoardDtos.BoardCountResponse> count(
+      @RequestParam(required = false) final String status) {
+    return ResponseEntity.ok(service.countByTenant(status));
+  }
+
   @GetMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
   @Operation(summary = "Get a board by id")
@@ -183,6 +201,23 @@ public class BoardRestResource {
   public ResponseEntity<BoardDtos.BoardVenueListResponse> listVenues(
       @Parameter(description = "Board UUID") @PathVariable final UUID boardId) {
     return ResponseEntity.ok(service.listVenues(boardId));
+  }
+
+  @GetMapping("/{boardId}/venues/count")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Count venues on a board")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Board venue count",
+                   content = @Content(schema = @Schema(implementation = BoardDtos.BoardVenueCountResponse.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
+  })
+  public ResponseEntity<BoardDtos.BoardVenueCountResponse> countVenues(
+      @Parameter(description = "Board UUID") @PathVariable final UUID boardId) {
+    return ResponseEntity.ok(service.countVenues(boardId));
   }
 
   @PostMapping("/{boardId}/venues")

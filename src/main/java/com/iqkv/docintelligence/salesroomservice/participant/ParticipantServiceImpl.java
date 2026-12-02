@@ -55,6 +55,13 @@ public class ParticipantServiceImpl implements ParticipantService {
 
   @Override
   @Transactional(readOnly = true)
+  public ParticipantDtos.ParticipantCountResponse countByBoard(final UUID boardId) {
+    requireBoard(boardId);
+    return new ParticipantDtos.ParticipantCountResponse(boardId, mapper.countByBoardId(boardId));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public ParticipantDtos.ParticipantResponse getById(final UUID boardId, final UUID id) {
     return ParticipantDtoMapper.toResponse(require(boardId, id));
   }

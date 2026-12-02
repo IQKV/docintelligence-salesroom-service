@@ -45,6 +45,9 @@ public final class CommentDtos {
   public record CommentListResponse(List<CommentResponse> items) {
   }
 
+  public record CommentCountResponse(UUID boardId, UUID boardVenueId, long total) {
+  }
+
   /**
    * Payload for posting a comment. The board comes from the path. {@code boardVenueId}
    * optionally scopes the comment to one venue of that board. {@code internal} marks the
