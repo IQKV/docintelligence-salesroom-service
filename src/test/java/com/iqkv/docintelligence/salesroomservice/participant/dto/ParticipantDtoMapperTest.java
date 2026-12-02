@@ -66,10 +66,10 @@ class ParticipantDtoMapperTest {
     // Arrange
     final var boardId = UUID.randomUUID();
     final var request = new ParticipantDtos.ParticipantCreateRequest(
-        boardId, "Jane Doe", "jane@example.com", null, null);
+        "Jane Doe", "jane@example.com", null, null);
 
     // Act
-    final var participant = ParticipantDtoMapper.toEntity(request);
+    final var participant = ParticipantDtoMapper.toEntity(boardId, request);
 
     // Assert
     assertThat(participant.getId()).isNotNull();
@@ -85,10 +85,10 @@ class ParticipantDtoMapperTest {
   void shouldMapCreateRequestToEntityWithValues() {
     // Arrange
     final var request = new ParticipantDtos.ParticipantCreateRequest(
-        UUID.randomUUID(), "Jane Doe", "jane@example.com", "SELLER", true);
+        "Jane Doe", "jane@example.com", "SELLER", true);
 
     // Act
-    final var participant = ParticipantDtoMapper.toEntity(request);
+    final var participant = ParticipantDtoMapper.toEntity(UUID.randomUUID(), request);
 
     // Assert
     assertThat(participant.getRole()).isEqualTo("SELLER");

@@ -67,10 +67,10 @@ class PlanDtoMapperTest {
     // Arrange
     final var boardId = UUID.randomUUID();
     final var request = new PlanDtos.PlanItemCreateRequest(
-        boardId, "Send contract", "SELLER", LocalDate.of(2026, 1, 15), null);
+        "Send contract", "SELLER", LocalDate.of(2026, 1, 15), null);
 
     // Act
-    final var item = PlanDtoMapper.toEntity(request);
+    final var item = PlanDtoMapper.toEntity(boardId, request);
 
     // Assert
     assertThat(item.getId()).isNotNull();
@@ -86,10 +86,10 @@ class PlanDtoMapperTest {
   void shouldMapCreateRequestToEntityWithPosition() {
     // Arrange
     final var request = new PlanDtos.PlanItemCreateRequest(
-        UUID.randomUUID(), "Send contract", "SELLER", null, 4);
+        "Send contract", "SELLER", null, 4);
 
     // Act
-    final var item = PlanDtoMapper.toEntity(request);
+    final var item = PlanDtoMapper.toEntity(UUID.randomUUID(), request);
 
     // Assert
     assertThat(item.getPosition()).isEqualTo(4);

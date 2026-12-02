@@ -66,7 +66,7 @@ class ApprovalDtoMapperTest {
     final var participantId = UUID.randomUUID();
     final var approvedVenueId = UUID.randomUUID();
     final var request = new ApprovalDtos.ApprovalCreateRequest(
-        participantId, approvedVenueId, "Jane Doe", "abc");
+        participantId, approvedVenueId);
 
     // Act
     final var approval = ApprovalDtoMapper.toEntity(boardId, request);
@@ -76,9 +76,5 @@ class ApprovalDtoMapperTest {
     assertThat(approval.getBoardId()).isEqualTo(boardId);
     assertThat(approval.getParticipantId()).isEqualTo(participantId);
     assertThat(approval.getApprovedVenueId()).isEqualTo(approvedVenueId);
-    assertThat(approval.getApproverName()).isEqualTo("Jane Doe");
-    assertThat(approval.getSnapshot()).isEqualTo("abc");
-    assertThat(approval.getContentHash())
-        .isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   }
 }

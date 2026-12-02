@@ -65,16 +65,17 @@ class CommentDtoMapperTest {
   void shouldMapCreateRequestToEntityWithNullInternal() {
     // Arrange
     final var boardId = UUID.randomUUID();
-    final var request = new CommentDtos.CommentCreateRequest(
-        boardId, null, null, "CLIENT", null, "Hello");
+    final var authorUserId = UUID.randomUUID();
+    final var request = new CommentDtos.CommentCreateRequest(null, null, "Hello");
 
     // Act
-    final var comment = CommentDtoMapper.toEntity(request);
+    final var comment = CommentDtoMapper.toEntity(boardId, authorUserId, request);
 
     // Assert
     assertThat(comment.getId()).isNotNull();
     assertThat(comment.getBoardId()).isEqualTo(boardId);
-    assertThat(comment.getAuthorSide()).isEqualTo("CLIENT");
+    assertThat(comment.getAuthorUserId()).isEqualTo(authorUserId);
+    assertThat(comment.getAuthorSide()).isEqualTo("PLANNER");
     assertThat(comment.isInternal()).isFalse();
     assertThat(comment.getBody()).isEqualTo("Hello");
   }
@@ -83,11 +84,10 @@ class CommentDtoMapperTest {
   @DisplayName("toEntity keeps an explicit internal flag")
   void shouldMapCreateRequestToEntityWithInternal() {
     // Arrange
-    final var request = new CommentDtos.CommentCreateRequest(
-        UUID.randomUUID(), null, null, "SELLER", true, "Note");
+    final var request = new CommentDtos.CommentCreateRequest(null, true, "Note");
 
     // Act
-    final var comment = CommentDtoMapper.toEntity(request);
+    final var comment = CommentDtoMapper.toEntity(UUID.randomUUID(), UUID.randomUUID(), request);
 
     // Assert
     assertThat(comment.isInternal()).isTrue();

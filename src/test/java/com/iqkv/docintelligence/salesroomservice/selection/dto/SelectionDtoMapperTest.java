@@ -64,10 +64,10 @@ class SelectionDtoMapperTest {
     final var boardVenueId = UUID.randomUUID();
     final var participantId = UUID.randomUUID();
     final var request = new SelectionDtos.SelectionUpsertRequest(
-        boardId, boardVenueId, participantId, "CHOSEN");
+        boardVenueId, participantId, "CHOSEN");
 
     // Act
-    final var selection = SelectionDtoMapper.toEntity(request);
+    final var selection = SelectionDtoMapper.toEntity(boardId, request);
 
     // Assert
     assertThat(selection.getId()).isNotNull();

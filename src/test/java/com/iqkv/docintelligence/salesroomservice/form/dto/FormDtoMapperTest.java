@@ -65,10 +65,10 @@ class FormDtoMapperTest {
     final var boardId = UUID.randomUUID();
     final var participantId = UUID.randomUUID();
     final var request = new FormDtos.FormAnswerSubmitRequest(
-        boardId, participantId, "budget", "10000", "Jane Doe");
+        participantId, "budget", "10000");
 
     // Act
-    final var answer = FormDtoMapper.toEntity(request);
+    final var answer = FormDtoMapper.toEntity(boardId, request);
 
     // Assert
     assertThat(answer.getId()).isNotNull();
@@ -76,6 +76,6 @@ class FormDtoMapperTest {
     assertThat(answer.getParticipantId()).isEqualTo(participantId);
     assertThat(answer.getFieldKey()).isEqualTo("budget");
     assertThat(answer.getValue()).isEqualTo("10000");
-    assertThat(answer.getAnsweredBy()).isEqualTo("Jane Doe");
+    assertThat(answer.getAnsweredBy()).isEqualTo("PLANNER");
   }
 }
