@@ -149,6 +149,92 @@ Nothing content-bearing is accepted from the request, so the immutable record ca
 
 ---
 
+### Platform Admin Surface
+
+Platform administrators (`PLATFORM_ADMIN`) get a full CRUD mirror of every tenant surface for cross-tenant oversight. Each request is scoped to the tenant named in the `{tenantKey}` path variable — the controller sets the tenant context from it, so the query runs against that tenant's `t_{tenantKey}` schema. The path is under `/admin/`, so it needs no `X-Tenant-ID` header. Unlike the tenant surface, mutations bypass the board creator-ownership check, and comment reads always include internal comments.
+
+#### Boards (Admin Surface)
+
+| Method   | Path                                                   | Auth                 | Description                                                              |
+| -------- | ------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------ |
+| `GET`    | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging |
+| `GET`    | `/admin/{tenantKey}/boards/count`                      | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                |
+| `GET`    | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Get a board by id; `404` when it does not exist                          |
+| `POST`   | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`         |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                     |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                             |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | List venues on a board, ordered by position                              |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`          | JWT `PLATFORM_ADMIN` | Count venues on a board                                                  |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Get a board venue                                                        |
+| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                            |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                 |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                               |
+
+#### Participants (Admin Surface)
+
+| Method   | Path                                                     | Auth                 | Description                         |
+| -------- | -------------------------------------------------------- | -------------------- | ----------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/participants`       | JWT `PLATFORM_ADMIN` | List participants on a board        |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/participants/count` | JWT `PLATFORM_ADMIN` | Count participants on a board       |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/participants/{id}`  | JWT `PLATFORM_ADMIN` | Get a participant                   |
+| `POST`   | `/admin/{tenantKey}/boards/{boardId}/participants`       | JWT `PLATFORM_ADMIN` | Add a participant; returns `201`    |
+| `PATCH`  | `/admin/{tenantKey}/boards/{boardId}/participants/{id}`  | JWT `PLATFORM_ADMIN` | Update name, role, email gate       |
+| `DELETE` | `/admin/{tenantKey}/boards/{boardId}/participants/{id}`  | JWT `PLATFORM_ADMIN` | Remove a participant; returns `204` |
+
+#### Plan of record (Admin Surface)
+
+| Method   | Path                                             | Auth                 | Description                                     |
+| -------- | ------------------------------------------------ | -------------------- | ----------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/plan`       | JWT `PLATFORM_ADMIN` | List plan items, ordered by position            |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/plan/count` | JWT `PLATFORM_ADMIN` | Count plan items on a board                     |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/plan/{id}`  | JWT `PLATFORM_ADMIN` | Get a plan item                                 |
+| `POST`   | `/admin/{tenantKey}/boards/{boardId}/plan`       | JWT `PLATFORM_ADMIN` | Create a plan item; returns `201`               |
+| `PATCH`  | `/admin/{tenantKey}/boards/{boardId}/plan/{id}`  | JWT `PLATFORM_ADMIN` | Update title, owner side, due date, done, order |
+| `DELETE` | `/admin/{tenantKey}/boards/{boardId}/plan/{id}`  | JWT `PLATFORM_ADMIN` | Delete a plan item; returns `204`               |
+
+#### Form answers (Admin Surface)
+
+| Method   | Path                                             | Auth                 | Description                                                      |
+| -------- | ------------------------------------------------ | -------------------- | ---------------------------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/form`       | JWT `PLATFORM_ADMIN` | List form answers for a board                                    |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/form/count` | JWT `PLATFORM_ADMIN` | Count form answers for a board                                   |
+| `POST`   | `/admin/{tenantKey}/boards/{boardId}/form`       | JWT `PLATFORM_ADMIN` | Submit an answer — upserts on `(board, fieldKey)`; returns `200` |
+| `DELETE` | `/admin/{tenantKey}/boards/{boardId}/form/{id}`  | JWT `PLATFORM_ADMIN` | Delete a form answer; returns `204`                              |
+
+#### Comments (Admin Surface)
+
+| Method   | Path                                                     | Auth                 | Description                                                                      |
+| -------- | -------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/comments`           | JWT `PLATFORM_ADMIN` | List comments; optional `boardVenueId` filter; internal comments always included |
+| `GET`    | `/admin/{tenantKey}/boards/{boardId}/comments/count`     | JWT `PLATFORM_ADMIN` | Count comments with the same scope; internal always included                     |
+| `POST`   | `/admin/{tenantKey}/boards/{boardId}/comments`           | JWT `PLATFORM_ADMIN` | Post a comment; the author is recorded from the admin's JWT; returns `201`       |
+| `PATCH`  | `/admin/{tenantKey}/boards/{boardId}/comments/{id}/body` | JWT `PLATFORM_ADMIN` | Update the body of a comment                                                     |
+| `DELETE` | `/admin/{tenantKey}/boards/{boardId}/comments/{id}`      | JWT `PLATFORM_ADMIN` | Delete a comment; returns `204`                                                  |
+
+#### Selections (Admin Surface)
+
+| Method | Path                                                   | Auth                 | Description                                                                                                         |
+| ------ | ------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/admin/{tenantKey}/boards/{boardId}/selections`       | JWT `PLATFORM_ADMIN` | List all selections for a board                                                                                     |
+| `GET`  | `/admin/{tenantKey}/boards/{boardId}/selections/count` | JWT `PLATFORM_ADMIN` | Count selections on a board                                                                                         |
+| `POST` | `/admin/{tenantKey}/boards/{boardId}/selections`       | JWT `PLATFORM_ADMIN` | Upsert a selection — `FAVOURITE`, `MAYBE`, `REJECTED` or `CHOSEN`; both ids must belong to the board; returns `200` |
+
+#### Activity (Admin Surface)
+
+| Method | Path                                                 | Auth                 | Description                                                       |
+| ------ | ---------------------------------------------------- | -------------------- | ----------------------------------------------------------------- |
+| `GET`  | `/admin/{tenantKey}/boards/{boardId}/activity`       | JWT `PLATFORM_ADMIN` | List activity events; `eventType` filter, `limit`/`offset` paging |
+| `GET`  | `/admin/{tenantKey}/boards/{boardId}/activity/count` | JWT `PLATFORM_ADMIN` | Count activity events; optional `eventType` filter                |
+
+#### Approval (Admin Surface)
+
+| Method | Path                                           | Auth                 | Description                                                                             |
+| ------ | ---------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| `GET`  | `/admin/{tenantKey}/boards/{boardId}/approval` | JWT `PLATFORM_ADMIN` | Get the immutable approval record (`404` until approved)                                |
+| `POST` | `/admin/{tenantKey}/boards/{boardId}/approval` | JWT `PLATFORM_ADMIN` | Approve a board on behalf of the tenant; returns `201`; a second approval returns `400` |
+
+---
+
 ### Still to come
 
 - **Share links** — client-scoped links that open on any device with no account

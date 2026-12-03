@@ -42,6 +42,7 @@ Base path: `/api/v1/salesroom`. All domain endpoints require a valid JWT and a r
 - **Reads** — any tenant member (`MEMBER`, `TENANT_OWNER`, `ADMIN`).
 - **Mutations** — the board's creator, or any caller holding `TENANT_OWNER` / `ADMIN` (owner/admin override). Denials return 403.
 - **Deletes** — `DELETE` endpoints require `TENANT_OWNER` or `ADMIN` at the Spring Security level (plain `MEMBER` is blocked before reaching the handler), plus the service-layer ownership check.
+- **Platform admin** — `/admin/**` paths require `PLATFORM_ADMIN`; they bypass the ownership rules above and are documented under [Platform admin surface](#platform-admin-surface) below.
 - **Board scoping** — nested resources (venues, participants, plan items, answers, comments, selections) resolve strictly within the `{boardId}` of the path; an id from another board returns 404.
 - **Lifecycle guard** — boards in status `APPROVED` or `ARCHIVED` reject mutations with 400; an approved board is frozen so its approval snapshot stays valid.
 
@@ -145,6 +146,37 @@ Event types: `BOARD_OPENED`, `VENUE_VIEWED`, `COMMENT_POSTED`, `SELECTION_CHANGE
 | :----- | :--------------------------- | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/boards/{boardId}/approval` | member             | Get the immutable approval record (404 until approved)                                                                                                                                                                                                                                             |
 | `POST` | `/boards/{boardId}/approval` | creator / override | Approve a board — the service builds the snapshot from live data, computes the SHA-256 content hash, flips the status to `APPROVED` and stamps the timestamp. The caller supplies only the participant id and the agreed venue id, both validated against the board; a second approval returns 400 |
+
+### Platform admin surface
+
+Platform administrators (`PLATFORM_ADMIN`) get a full CRUD mirror of every tenant surface for cross-tenant oversight. Each request is scoped to the tenant named in the `{tenantKey}` path variable — the controller sets the tenant context from it, so the query runs against that tenant's `t_{tenantKey}` schema; the path is under `/admin/`, so no `X-Tenant-ID` header is required. Unlike the tenant surface, mutations bypass the board creator-ownership check, and comment reads always include internal comments.
+
+| Method   | Path                                                   | Auth                 | Description                                                              |
+| :------- | :----------------------------------------------------- | :------------------- | :----------------------------------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging |
+| `GET`    | `/admin/{tenantKey}/boards/count`                      | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                |
+| `GET`    | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Get a board by id                                                        |
+| `POST`   | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`         |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                     |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                             |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | List venues on a board                                                   |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`          | JWT `PLATFORM_ADMIN` | Count venues on a board                                                  |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Get a board venue                                                        |
+| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                            |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                 |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                               |
+
+Every nested surface below hangs off `/admin/{tenantKey}/boards/{boardId}` and carries the same `PLATFORM_ADMIN` requirement:
+
+| Resource     | Suffix          | Methods                                                                                         |
+| :----------- | :-------------- | :---------------------------------------------------------------------------------------------- |
+| Participants | `/participants` | `GET` list · `GET` `/count` · `GET` `/{id}` · `POST` · `PATCH` `/{id}` · `DELETE` `/{id}`       |
+| Plan         | `/plan`         | `GET` list · `GET` `/count` · `GET` `/{id}` · `POST` · `PATCH` `/{id}` · `DELETE` `/{id}`       |
+| Form answers | `/form`         | `GET` list · `GET` `/count` · `POST` upsert (`200`) · `DELETE` `/{id}`                          |
+| Comments     | `/comments`     | `GET` list (incl. internal) · `GET` `/count` · `POST` · `PATCH` `/{id}/body` · `DELETE` `/{id}` |
+| Selections   | `/selections`   | `GET` list · `GET` `/count` · `POST` upsert (`200`)                                             |
+| Activity     | `/activity`     | `GET` list · `GET` `/count`                                                                     |
+| Approval     | `/approval`     | `GET` · `POST` approve (`201`)                                                                  |
 
 ## Tenant Schema
 
