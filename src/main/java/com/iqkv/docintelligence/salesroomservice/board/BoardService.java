@@ -34,6 +34,9 @@ public interface BoardService {
 
   BoardDtos.BoardListResponse listByPlanner(UUID createdBy, String status, int limit, int offset);
 
+  /** Lists every board in the active tenant schema, for platform-admin oversight. */
+  BoardDtos.BoardListResponse listByTenant(String status, int limit, int offset);
+
   BoardDtos.BoardCountResponse countByTenant(String status);
 
   BoardDtos.BoardResponse getById(UUID id);

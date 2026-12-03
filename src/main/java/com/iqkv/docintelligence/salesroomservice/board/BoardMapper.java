@@ -44,6 +44,11 @@ public interface BoardMapper {
 
   long countByCreatedBy(@Param("createdBy") UUID createdBy, @Param("status") String status);
 
+  /** Lists every board in the active tenant schema. */
+  List<Board> findAll(@Param("status") String status,
+                      @Param("limit") int limit,
+                      @Param("offset") int offset);
+
   long countByStatus(@Param("status") String status);
 
   void updateTitle(@Param("id") UUID id, @Param("title") String title);
