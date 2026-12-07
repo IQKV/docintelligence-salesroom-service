@@ -19,6 +19,7 @@ package com.iqkv.docintelligence.salesroomservice;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,19 +29,20 @@ import java.util.stream.Stream;
 
 import com.iqkv.docintelligence.salesroomservice.board.BoardService;
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtos;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
-@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class TenantCountEndpointSecurityTest {
 
@@ -48,10 +50,19 @@ class TenantCountEndpointSecurityTest {
   private static final UUID BOARD_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
   @Autowired
+  private WebApplicationContext webApplicationContext;
+
   private MockMvc mockMvc;
 
   @MockitoBean
   private BoardService boardService;
+
+  @BeforeEach
+  void setUp() {
+    mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+        .apply(springSecurity())
+        .build();
+  }
 
   @ParameterizedTest
   @MethodSource("countRoutes")
