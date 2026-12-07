@@ -14,7 +14,7 @@ The Digital Sales Room powers the **Digital Sales Room for Events** — the clie
 
 ### What this service includes
 
-- **Venue library access** — reads venues from the shared catalog database via the `com.iqkv:docintelligence-venue` data layer already on the classpath; this service owns pitches, not the venue library
+- **Venue library access** — reads venues from the shared catalog database via the `com.iqkv:docintelligence-venue` data layer already on the classpath; boards project those venues read-only (one-to-one and one-to-many, with their children), so pitches are built from live catalog data; this service owns pitches, not the venue library
 - **Feature-sliced layout** — one package per vertical feature slice; `ping` ships as the reference slice, all eight domain slices are implemented
 - **Three security tiers** — public, tenant JWT (`MEMBER` / `TENANT_OWNER` / `ADMIN`), and platform admin (`PLATFORM_ADMIN`)
 - **Board ownership model** — reads are open to any tenant member; every mutation is gated on the board's creator, with a `TENANT_OWNER` / `ADMIN` override; approved boards are frozen
@@ -58,21 +58,25 @@ Base path: `/api/v1/salesroom`. All domain endpoints require a valid JWT and a r
 
 ### Boards
 
-| Method   | Path                                      | Auth               | Description                                              |
-| :------- | :---------------------------------------- | :----------------- | :------------------------------------------------------- |
-| `GET`    | `/boards`                                 | member             | List the calling planner's boards (paged, ≤100)          |
-| `GET`    | `/boards/count`                           | member             | Count all boards in the tenant; optional `status` filter |
-| `GET`    | `/boards/{id}`                            | member             | Get a board by id                                        |
-| `POST`   | `/boards`                                 | member             | Create a board                                           |
-| `PATCH`  | `/boards/{id}`                            | creator / override | Partially update a board; frozen boards reject 400       |
-| `DELETE` | `/boards/{id}`                            | owner / admin      | Delete a board and its venues                            |
-| `GET`    | `/boards/{boardId}/venues`                | member             | List venues on a board                                   |
-| `GET`    | `/boards/{boardId}/venues/count`          | member             | Count venues on a board                                  |
-| `POST`   | `/boards/{boardId}/venues`                | creator / override | Add a catalog venue to a board                           |
-| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Update annotation, options, media, order                 |
-| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Remove a venue from a board                              |
+| Method   | Path                                              | Auth               | Description                                                 |
+| :------- | :------------------------------------------------ | :----------------- | :---------------------------------------------------------- |
+| `GET`    | `/boards`                                         | member             | List the calling planner's boards (paged, ≤100)             |
+| `GET`    | `/boards/count`                                   | member             | Count all boards in the tenant; optional `status` filter    |
+| `GET`    | `/boards/{id}`                                    | member             | Get a board by id                                           |
+| `POST`   | `/boards`                                         | member             | Create a board                                              |
+| `PATCH`  | `/boards/{id}`                                    | creator / override | Partially update a board; frozen boards reject 400          |
+| `DELETE` | `/boards/{id}`                                    | owner / admin      | Delete a board and its venues                               |
+| `GET`    | `/boards/{boardId}/venues`                        | member             | List venues on a board                                      |
+| `GET`    | `/boards/{boardId}/venues/count`                  | member             | Count venues on a board                                     |
+| `POST`   | `/boards/{boardId}/venues`                        | creator / override | Add a catalog venue to a board                              |
+| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Update annotation, options, media, order                    |
+| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Remove a venue from a board                                 |
+| `GET`    | `/boards/{boardId}/catalog`                       | member             | Project every catalog venue on the board (1:N, board order) |
+| `GET`    | `/boards/{boardId}/venues/{boardVenueId}/catalog` | member             | Project one board venue onto its catalog records (1:1)      |
 
 Board statuses: `DRAFT` → `SHARED` → `APPROVED` → `ARCHIVED`.
+
+**Catalog projections** — read-only and computed live from the shared catalog tables; nothing is snapshotted. A board venue projects one-to-one onto its tenant `venues` row; a board projects one-to-many onto every venue it references, in board order. Opt in to the venue's children and master reference with `?include=assets,notes,text,master` (comma-separated; omitted, blank or unknown values load every section). Curation-only fields (venue `confidence`, `source`, raw `metadata`) and embeddings are never exposed.
 
 ### Participants
 
@@ -151,20 +155,22 @@ Event types: `BOARD_OPENED`, `VENUE_VIEWED`, `COMMENT_POSTED`, `SELECTION_CHANGE
 
 Platform administrators (`PLATFORM_ADMIN`) get a full CRUD mirror of every tenant surface for cross-tenant oversight. Each request is scoped to the tenant named in the `{tenantKey}` path variable — the controller sets the tenant context from it, so the query runs against that tenant's `t_{tenantKey}` schema; the path is under `/admin/`, so no `X-Tenant-ID` header is required. Unlike the tenant surface, mutations bypass the board creator-ownership check, and comment reads always include internal comments.
 
-| Method   | Path                                                   | Auth                 | Description                                                              |
-| :------- | :----------------------------------------------------- | :------------------- | :----------------------------------------------------------------------- |
-| `GET`    | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging |
-| `GET`    | `/admin/{tenantKey}/boards/count`                      | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                |
-| `GET`    | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Get a board by id                                                        |
-| `POST`   | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`         |
-| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                     |
-| `DELETE` | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                             |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | List venues on a board                                                   |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`          | JWT `PLATFORM_ADMIN` | Count venues on a board                                                  |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Get a board venue                                                        |
-| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                            |
-| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                 |
-| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                               |
+| Method   | Path                                                           | Auth                 | Description                                                              |
+| :------- | :------------------------------------------------------------- | :------------------- | :----------------------------------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards`                                    | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging |
+| `GET`    | `/admin/{tenantKey}/boards/count`                              | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                |
+| `GET`    | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Get a board by id                                                        |
+| `POST`   | `/admin/{tenantKey}/boards`                                    | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`         |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                     |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                             |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                        | JWT `PLATFORM_ADMIN` | List venues on a board                                                   |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`                  | JWT `PLATFORM_ADMIN` | Count venues on a board                                                  |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Get a board venue                                                        |
+| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                        | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                            |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                 |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                               |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/catalog`                       | JWT `PLATFORM_ADMIN` | Project every catalog venue on a board (1:N, board order)                |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}/catalog` | JWT `PLATFORM_ADMIN` | Project one board venue onto its catalog records (1:1)                   |
 
 Every nested surface below hangs off `/admin/{tenantKey}/boards/{boardId}` and carries the same `PLATFORM_ADMIN` requirement:
 
@@ -357,7 +363,7 @@ Please read our [Contributing Guidelines](.github/CONTRIBUTING.md) and [Code of 
 
 ## 🧩 Architecture
 
-- **Venue library** — owned by `docintelligence-catalog-service` and read straight from the shared database via the `com.iqkv:docintelligence-venue` data layer; this service stores only salesroom-scoped records
+- **Venue library** — owned by `docintelligence-catalog-service` and read straight from the shared database via the `com.iqkv:docintelligence-venue` data layer; a board projects the venues it references one-to-one (a board venue on its catalog venue) and one-to-many (the board on every venue it references) with their children — computed live, read-only; this service stores only salesroom-scoped records
 - **API tiers** — public (`/ping`), tenant (JWT + resolved tenant context), and platform admin (`PLATFORM_ADMIN`); mirrored per feature slice
 - **Ownership** — every mutation resolves the owning board and checks `created_by` against the JWT `user_id` claim, with a `TENANT_OWNER` / `ADMIN` override; nested rows resolve through `findByBoardIdAndId` so cross-board ids 404 rather than leak
 - **Lifecycle** — `APPROVED` and `ARCHIVED` boards reject mutations, keeping the frozen approval snapshot truthful
