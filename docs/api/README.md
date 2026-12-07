@@ -49,21 +49,27 @@ Every domain endpoint follows the same ownership rules:
 
 ### Boards
 
-| Method   | Path                                      | Auth               | Description                                                                            |
-| -------- | ----------------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
-| `GET`    | `/boards`                                 | member             | List the calling planner's boards; `status` filter, `limit`/`offset` paging (max 100)  |
-| `GET`    | `/boards/count`                           | member             | Count all boards in the tenant; optional `status` filter                               |
-| `GET`    | `/boards/{id}`                            | member             | Get a board by id                                                                      |
-| `POST`   | `/boards`                                 | member             | Create a board (title required; event context, branding, form fields as jsonb strings) |
-| `PATCH`  | `/boards/{id}`                            | creator / override | Partially update a board; frozen boards reject `400`                                   |
-| `DELETE` | `/boards/{id}`                            | owner / admin      | Delete a board and its venues                                                          |
-| `GET`    | `/boards/{boardId}/venues`                | member             | List venues on a board, ordered by position                                            |
-| `GET`    | `/boards/{boardId}/venues/count`          | member             | Count venues on a board                                                                |
-| `POST`   | `/boards/{boardId}/venues`                | creator / override | Add a catalog venue to a board (venue id, options, media, annotation, position)        |
-| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Update annotation, options, media, order                                               |
-| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}` | creator / override | Remove a venue from a board                                                            |
+| Method   | Path                                              | Auth               | Description                                                                            |
+| -------- | ------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
+| `GET`    | `/boards`                                         | member             | List the calling planner's boards; `status` filter, `limit`/`offset` paging (max 100)  |
+| `GET`    | `/boards/count`                                   | member             | Count all boards in the tenant; optional `status` filter                               |
+| `GET`    | `/boards/{id}`                                    | member             | Get a board by id                                                                      |
+| `POST`   | `/boards`                                         | member             | Create a board (title required; event context, branding, form fields as jsonb strings) |
+| `PATCH`  | `/boards/{id}`                                    | creator / override | Partially update a board; frozen boards reject `400`                                   |
+| `DELETE` | `/boards/{id}`                                    | owner / admin      | Delete a board and its venues                                                          |
+| `GET`    | `/boards/{boardId}/venues`                        | member             | List venues on a board, ordered by position                                            |
+| `GET`    | `/boards/{boardId}/venues/count`                  | member             | Count venues on a board                                                                |
+| `POST`   | `/boards/{boardId}/venues`                        | creator / override | Add a catalog venue to a board (venue id, options, media, annotation, position)        |
+| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Update annotation, options, media, order                                               |
+| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Remove a venue from a board                                                            |
+| `GET`    | `/boards/{boardId}/catalog`                       | member             | Live catalog projection of every venue on a board, ordered by position (1:N)           |
+| `GET`    | `/boards/{boardId}/venues/{boardVenueId}/catalog` | member             | Live catalog projection of one board venue onto its catalog records (1:1)              |
 
 Board statuses: `DRAFT` → `SHARED` → `APPROVED` → `ARCHIVED`. The share-token surface (generating and revoking client links) belongs to the pitch board microsite, built after the tenant builder.
+
+#### Catalog projections
+
+Read-only, computed live from the catalog tables (the salesroom service shares the catalog database) — nothing is snapshotted. A board venue (`venue_id`) projects one-to-one onto its tenant `venues` row; a board projects one-to-many onto every venue it references, in board order. Each projection optionally carries the venue's children and its master reference, selected with the `include` query parameter (comma-separated): `assets`, `notes`, `text`, `master`. Omitted, blank or unknown values load every section. Curation-only fields (venue `confidence`, `source`, raw `metadata`) and embeddings are never exposed to tenants.
 
 ### Participants
 
@@ -155,20 +161,22 @@ Platform administrators (`PLATFORM_ADMIN`) get a full CRUD mirror of every tenan
 
 #### Boards (Admin Surface)
 
-| Method   | Path                                                   | Auth                 | Description                                                              |
-| -------- | ------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------ |
-| `GET`    | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging |
-| `GET`    | `/admin/{tenantKey}/boards/count`                      | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                |
-| `GET`    | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Get a board by id; `404` when it does not exist                          |
-| `POST`   | `/admin/{tenantKey}/boards`                            | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`         |
-| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                     |
-| `DELETE` | `/admin/{tenantKey}/boards/{id}`                       | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                             |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | List venues on a board, ordered by position                              |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`          | JWT `PLATFORM_ADMIN` | Count venues on a board                                                  |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Get a board venue                                                        |
-| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                            |
-| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                 |
-| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}` | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                               |
+| Method   | Path                                                           | Auth                 | Description                                                                  |
+| -------- | -------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/boards`                                    | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging     |
+| `GET`    | `/admin/{tenantKey}/boards/count`                              | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                    |
+| `GET`    | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Get a board by id; `404` when it does not exist                              |
+| `POST`   | `/admin/{tenantKey}/boards`                                    | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`             |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                         |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                                 |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                        | JWT `PLATFORM_ADMIN` | List venues on a board, ordered by position                                  |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`                  | JWT `PLATFORM_ADMIN` | Count venues on a board                                                      |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Get a board venue                                                            |
+| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                        | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                                |
+| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                     |
+| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                                   |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/catalog`                       | JWT `PLATFORM_ADMIN` | Live catalog projection of every venue on a board, ordered by position (1:N) |
+| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}/catalog` | JWT `PLATFORM_ADMIN` | Live catalog projection of one board venue onto its catalog records (1:1)    |
 
 #### Participants (Admin Surface)
 

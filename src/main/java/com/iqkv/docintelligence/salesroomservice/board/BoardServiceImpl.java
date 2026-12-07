@@ -16,11 +16,18 @@
 
 package com.iqkv.docintelligence.salesroomservice.board;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtos;
 import com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException;
+import com.iqkv.docintelligence.venue.MasterVenueMapper;
+import com.iqkv.docintelligence.venue.VenueAssetMapper;
+import com.iqkv.docintelligence.venue.VenueMapper;
+import com.iqkv.docintelligence.venue.VenueSmartNoteMapper;
+import com.iqkv.docintelligence.venue.VenueTextContentMapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,12 +46,32 @@ public class BoardServiceImpl implements BoardService {
 
   private static final int MAX_PAGE_SIZE = 100;
 
+  /**
+   * Catalog sections a projection may load; {@code include} values outside this set are ignored.
+   */
+  private static final Set<String> PROJECTABLE_SECTIONS =
+      Set.of("assets", "notes", "text", "master");
+
   private final BoardMapper boardMapper;
   private final BoardVenueMapper boardVenueMapper;
+  private final VenueMapper venueMapper;
+  private final VenueAssetMapper venueAssetMapper;
+  private final VenueSmartNoteMapper venueSmartNoteMapper;
+  private final VenueTextContentMapper venueTextContentMapper;
+  private final MasterVenueMapper masterVenueMapper;
 
-  public BoardServiceImpl(final BoardMapper boardMapper, final BoardVenueMapper boardVenueMapper) {
+  public BoardServiceImpl(final BoardMapper boardMapper, final BoardVenueMapper boardVenueMapper,
+                          final VenueMapper venueMapper, final VenueAssetMapper venueAssetMapper,
+                          final VenueSmartNoteMapper venueSmartNoteMapper,
+                          final VenueTextContentMapper venueTextContentMapper,
+                          final MasterVenueMapper masterVenueMapper) {
     this.boardMapper = boardMapper;
     this.boardVenueMapper = boardVenueMapper;
+    this.venueMapper = venueMapper;
+    this.venueAssetMapper = venueAssetMapper;
+    this.venueSmartNoteMapper = venueSmartNoteMapper;
+    this.venueTextContentMapper = venueTextContentMapper;
+    this.masterVenueMapper = masterVenueMapper;
   }
 
   @Override
@@ -187,6 +214,75 @@ public class BoardServiceImpl implements BoardService {
     requireMutable(board);
     requireBoardVenue(boardId, boardVenueId);
     boardVenueMapper.deleteById(boardVenueId);
+  }
+
+  // ─── Catalog projections (read-only) ──────────────────────────────────────
+
+  @Override
+  @Transactional(readOnly = true)
+  public BoardDtos.BoardCatalogProjection projectBoardCatalog(final UUID boardId,
+                                                              final String include) {
+    requireBoard(boardId);
+    final Set<String> sections = parseInclude(include);
+    // N+1: one catalog read per venue; boards hold few venues (bounded by MAX_PAGE_SIZE usage).
+    final var items = boardVenueMapper.findByBoardId(boardId).stream()
+        .map(bv -> projectVenue(bv, sections))
+        .toList();
+    return new BoardDtos.BoardCatalogProjection(boardId, items);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public BoardDtos.CatalogVenueProjection projectVenueCatalog(final UUID boardId,
+                                                              final UUID boardVenueId,
+                                                              final String include) {
+    return projectVenue(requireBoardVenue(boardId, boardVenueId), parseInclude(include));
+  }
+
+  private BoardDtos.CatalogVenueProjection projectVenue(final BoardVenue bv,
+                                                        final Set<String> sections) {
+    final UUID venueId = bv.getVenueId();
+    if (venueId == null) {
+      return new BoardDtos.CatalogVenueProjection(bv.getId(), null, null, null, null, null, null);
+    }
+    final var venue = venueMapper.findById(venueId).orElse(null);
+    if (venue == null) {
+      return new BoardDtos.CatalogVenueProjection(bv.getId(), venueId, null, null, null, null, null);
+    }
+    final var masterVenue = sections.contains("master") && venue.getMasterVenueId() != null
+        ? masterVenueMapper.findById(venue.getMasterVenueId())
+            .map(BoardDtoMapper::toMasterVenueSummary).orElse(null)
+        : null;
+    final var assets = sections.contains("assets")
+        ? venueAssetMapper.findByVenueId(venueId).stream()
+            .map(BoardDtoMapper::toAssetSummary).toList()
+        : null;
+    final var notes = sections.contains("notes")
+        ? venueSmartNoteMapper.findByVenueId(venueId, "ASC", null).stream()
+            .map(BoardDtoMapper::toNoteSummary).toList()
+        : null;
+    final var textContents = sections.contains("text")
+        ? venueTextContentMapper.findByVenueId(venueId).stream()
+            .map(BoardDtoMapper::toTextContentSummary).toList()
+        : null;
+    return new BoardDtos.CatalogVenueProjection(
+        bv.getId(), venueId, BoardDtoMapper.toVenueSummary(venue),
+        masterVenue, assets, notes, textContents);
+  }
+
+  /** Null/blank loads every section; unknown values are ignored. */
+  private static Set<String> parseInclude(final String include) {
+    if (include == null || include.isBlank()) {
+      return PROJECTABLE_SECTIONS;
+    }
+    final Set<String> requested = new HashSet<>();
+    for (final String value : include.split(",")) {
+      final String section = value.trim().toLowerCase();
+      if (PROJECTABLE_SECTIONS.contains(section)) {
+        requested.add(section);
+      }
+    }
+    return requested;
   }
 
   private Board requireBoard(final UUID id) {

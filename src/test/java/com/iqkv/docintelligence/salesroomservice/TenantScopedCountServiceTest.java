@@ -43,6 +43,11 @@ import com.iqkv.docintelligence.salesroomservice.plan.PlanItemMapper;
 import com.iqkv.docintelligence.salesroomservice.plan.PlanServiceImpl;
 import com.iqkv.docintelligence.salesroomservice.selection.SelectionMapper;
 import com.iqkv.docintelligence.salesroomservice.selection.SelectionServiceImpl;
+import com.iqkv.docintelligence.venue.MasterVenueMapper;
+import com.iqkv.docintelligence.venue.VenueAssetMapper;
+import com.iqkv.docintelligence.venue.VenueMapper;
+import com.iqkv.docintelligence.venue.VenueSmartNoteMapper;
+import com.iqkv.docintelligence.venue.VenueTextContentMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -76,6 +81,21 @@ class TenantScopedCountServiceTest {
   @Mock
   private ActivityMapper activityMapper;
 
+  @Mock
+  private VenueMapper venueMapper;
+
+  @Mock
+  private VenueAssetMapper venueAssetMapper;
+
+  @Mock
+  private VenueSmartNoteMapper venueSmartNoteMapper;
+
+  @Mock
+  private VenueTextContentMapper venueTextContentMapper;
+
+  @Mock
+  private MasterVenueMapper masterVenueMapper;
+
   private UUID boardId;
 
   @BeforeEach
@@ -87,11 +107,16 @@ class TenantScopedCountServiceTest {
     lenient().when(boardMapper.findById(boardId)).thenReturn(Optional.of(board));
   }
 
+  private BoardServiceImpl boardService() {
+    return new BoardServiceImpl(boardMapper, boardVenueMapper, venueMapper, venueAssetMapper,
+        venueSmartNoteMapper, venueTextContentMapper, masterVenueMapper);
+  }
+
   @Test
   void boardCountIsTenantWideAndCanFilterByStatus() {
     when(boardMapper.countByStatus("APPROVED")).thenReturn(3L);
 
-    final var result = new BoardServiceImpl(boardMapper, boardVenueMapper)
+    final var result = boardService()
         .countByTenant("APPROVED");
 
     assertThat(result.status()).isEqualTo("APPROVED");
@@ -103,7 +128,7 @@ class TenantScopedCountServiceTest {
   void venueCountValidatesAndScopesToBoard() {
     when(boardVenueMapper.countByBoardId(boardId)).thenReturn(2L);
 
-    final var result = new BoardServiceImpl(boardMapper, boardVenueMapper).countVenues(boardId);
+    final var result = boardService().countVenues(boardId);
 
     assertThat(result.boardId()).isEqualTo(boardId);
     assertThat(result.total()).isEqualTo(2L);

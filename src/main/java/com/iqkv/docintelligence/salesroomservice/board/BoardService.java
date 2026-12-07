@@ -66,4 +66,28 @@ public interface BoardService {
                                           UUID actorId, boolean canEditAny);
 
   void removeVenue(UUID boardId, UUID boardVenueId, UUID actorId, boolean canEditAny);
+
+  // ─── Catalog projections (read-only) ──────────────────────────────────────
+
+  /**
+   * Live projection of every catalog venue on a board, ordered by board position (1:N).
+   *
+   * @param boardId the board whose venues to project; 404 when it does not exist
+   * @param include comma-separated catalog sections to load — {@code assets}, {@code notes},
+   *                {@code text}, {@code master}; {@code null}/blank loads all, unknown values are
+   *                ignored
+   */
+  BoardDtos.BoardCatalogProjection projectBoardCatalog(UUID boardId, String include);
+
+  /**
+   * Live projection of one board venue onto its catalog records (1:1).
+   *
+   * @param boardId      the owning board; 404 when it does not exist
+   * @param boardVenueId the board venue to project; 404 when it belongs to another board
+   * @param include      comma-separated catalog sections to load — {@code assets}, {@code notes},
+   *                     {@code text}, {@code master}; {@code null}/blank loads all, unknown values
+   *                     are ignored
+   */
+  BoardDtos.CatalogVenueProjection projectVenueCatalog(UUID boardId, UUID boardVenueId,
+                                                        String include);
 }

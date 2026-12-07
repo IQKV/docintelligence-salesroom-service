@@ -18,6 +18,7 @@ package com.iqkv.docintelligence.salesroomservice.board.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -131,5 +132,109 @@ public final class BoardDtos {
       String media,
       String annotation,
       Integer position) {
+  }
+
+  // ─── Catalog projections (read-only) ──────────────────────────────────────
+
+  /**
+   * Live, read-only projection of one board venue onto catalog records: the tenant
+   * {@code Venue} it links to (1:1 via {@code venue_id}) and, opt-in, that venue's children
+   * (assets, smart notes, text contents) and the platform {@code MasterVenue} it references
+   * (1:1 via {@code venue.master_venue_id}).
+   *
+   * <p>Computed from the catalog tables at read time — nothing is snapshotted. {@code venue} is
+   * {@code null} when the board venue carries no {@code venueId} or the referenced venue no longer
+   * exists; the optional sections are {@code null} when not requested through {@code include}.
+   */
+  public record CatalogVenueProjection(
+      UUID boardVenueId,
+      UUID venueId,
+      CatalogVenueSummary venue,
+      MasterVenueSummary masterVenue,
+      List<CatalogAssetSummary> assets,
+      List<CatalogNoteSummary> notes,
+      List<CatalogTextContentSummary> textContents) {
+  }
+
+  /**
+   * Live projection of every catalog venue on a board, ordered by board position (1:N).
+   */
+  public record BoardCatalogProjection(UUID boardId, List<CatalogVenueProjection> items) {
+  }
+
+  /**
+   * Tenant-facing subset of a catalog {@code venues} row. Embedding and curation-only fields
+   * (confidence, source, raw metadata) are not exposed.
+   */
+  public record CatalogVenueSummary(
+      UUID id,
+      String name,
+      String description,
+      String address,
+      String city,
+      BigDecimal locationLat,
+      BigDecimal locationLng,
+      String visibility,
+      UUID masterVenueId,
+      UUID createdBy,
+      Instant createdAt,
+      Instant updatedAt) {
+  }
+
+  /**
+   * Tenant-facing subset of a platform-owned {@code public.master_venue} row.
+   */
+  public record MasterVenueSummary(
+      UUID id,
+      String name,
+      String address,
+      String city,
+      BigDecimal locationLat,
+      BigDecimal locationLng,
+      String primaryPhotoUrl,
+      Instant createdAt,
+      Instant updatedAt) {
+  }
+
+  /**
+   * Tenant-facing subset of a {@code venue_assets} row. The storage key is not exposed.
+   */
+  public record CatalogAssetSummary(
+      UUID id,
+      String assetType,
+      String photoCategory,
+      String label,
+      String contentType,
+      Long sizeBytes,
+      String status,
+      Integer displayOrder,
+      Instant createdAt) {
+  }
+
+  /**
+   * Tenant-facing subset of a {@code venue_smart_notes} row. HTML {@code content} must be
+   * sanitised by the consumer before rendering.
+   */
+  public record CatalogNoteSummary(
+      UUID id,
+      String title,
+      String content,
+      String color,
+      List<String> tags,
+      boolean pinned,
+      int sortOrder,
+      Instant createdAt,
+      Instant updatedAt) {
+  }
+
+  /**
+   * Tenant-facing subset of a {@code venue_text_contents} row. The embedding is not exposed.
+   */
+  public record CatalogTextContentSummary(
+      UUID id,
+      String label,
+      String content,
+      Instant createdAt,
+      Instant updatedAt) {
   }
 }

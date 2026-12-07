@@ -284,6 +284,51 @@ public class BoardRestResource {
     return ResponseEntity.noContent().build();
   }
 
+  // ─── Catalog projections (read-only) ──────────────────────────────────────
+
+  @GetMapping("/{boardId}/catalog")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Project the catalog data of every venue on a board",
+             description = "Live, read-only projection of the board's venues onto their catalog "
+                           + "records, ordered by board position. Opt in to catalog sections with "
+                           + "`include` (comma-separated: assets, notes, text, master; default all).")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Board catalog projection",
+                   content = @Content(schema = @Schema(implementation = BoardDtos.BoardCatalogProjection.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board not found", content = @Content)
+  })
+  public ResponseEntity<BoardDtos.BoardCatalogProjection> projectBoardCatalog(
+      @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
+      @RequestParam(required = false) final String include) {
+    return ResponseEntity.ok(service.projectBoardCatalog(boardId, include));
+  }
+
+  @GetMapping("/{boardId}/venues/{boardVenueId}/catalog")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(summary = "Project one board venue onto its catalog records",
+             description = "Live, read-only projection of a single board venue onto its catalog "
+                           + "venue and, opt-in, that venue's children and master reference. "
+                           + "Use `include` (comma-separated: assets, notes, text, master; default all).")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Board venue catalog projection",
+                   content = @Content(schema = @Schema(implementation = BoardDtos.CatalogVenueProjection.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Board or board venue not found", content = @Content)
+  })
+  public ResponseEntity<BoardDtos.CatalogVenueProjection> projectVenueCatalog(
+      @Parameter(description = "Board UUID") @PathVariable final UUID boardId,
+      @Parameter(description = "Board venue UUID") @PathVariable final UUID boardVenueId,
+      @RequestParam(required = false) final String include) {
+    return ResponseEntity.ok(service.projectVenueCatalog(boardId, boardVenueId, include));
+  }
+
   private static UUID callerId(final Jwt jwt) {
     return UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
   }

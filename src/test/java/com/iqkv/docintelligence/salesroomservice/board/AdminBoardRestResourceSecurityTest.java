@@ -47,6 +47,9 @@ class AdminBoardRestResourceSecurityTest {
 
   private static final String ADMIN_PATH = "/api/v1/salesroom/admin/ACME1234/boards";
   private static final String ADMIN_BOARD_PATH = ADMIN_PATH + "/00000000-0000-0000-0000-000000000001";
+  private static final String ADMIN_BOARD_CATALOG_PATH = ADMIN_BOARD_PATH + "/catalog";
+  private static final String ADMIN_BOARD_VENUE_CATALOG_PATH =
+      ADMIN_BOARD_PATH + "/venues/00000000-0000-0000-0000-000000000002/catalog";
 
   @Autowired
   private WebApplicationContext webApplicationContext;
@@ -80,6 +83,29 @@ class AdminBoardRestResourceSecurityTest {
   @WithMockUser(authorities = "TENANT_OWNER")
   void deleteRejectsNonPlatformAdmin() throws Exception {
     mockMvc.perform(delete(ADMIN_BOARD_PATH))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Admin board catalog projection rejects an anonymous caller")
+  void catalogRejectsAnonymous() throws Exception {
+    mockMvc.perform(get(ADMIN_BOARD_CATALOG_PATH))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("Admin board catalog projection rejects a caller without PLATFORM_ADMIN")
+  @WithMockUser(authorities = "MEMBER")
+  void catalogRejectsNonPlatformAdmin() throws Exception {
+    mockMvc.perform(get(ADMIN_BOARD_CATALOG_PATH))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Admin board venue catalog projection rejects a caller without PLATFORM_ADMIN")
+  @WithMockUser(authorities = "TENANT_OWNER")
+  void venueCatalogRejectsNonPlatformAdmin() throws Exception {
+    mockMvc.perform(get(ADMIN_BOARD_VENUE_CATALOG_PATH))
         .andExpect(status().isForbidden());
   }
 }
