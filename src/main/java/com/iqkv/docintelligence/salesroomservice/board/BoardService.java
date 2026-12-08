@@ -43,7 +43,12 @@ public interface BoardService {
 
   BoardDtos.BoardResponse getBySlug(String slug);
 
-  BoardDtos.BoardResponse create(BoardDtos.BoardCreateRequest request, UUID createdBy);
+  /**
+   * Creates a board, enforcing the caller's plan quota for the board metric
+   * ({@code salesroom.boards}). {@code planCode} is the JWT {@code plan_code} claim, or {@code null}
+   * when the caller has no active subscription (treated as unlimited).
+   */
+  BoardDtos.BoardResponse create(BoardDtos.BoardCreateRequest request, UUID createdBy, String planCode);
 
   BoardDtos.BoardResponse patch(UUID id, BoardDtos.BoardPatchRequest request,
                                  UUID actorId, boolean canEditAny);

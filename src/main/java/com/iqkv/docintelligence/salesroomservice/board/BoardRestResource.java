@@ -137,8 +137,9 @@ public class BoardRestResource {
   public ResponseEntity<BoardDtos.BoardResponse> create(
       @AuthenticationPrincipal final Jwt jwt,
       @Valid @RequestBody final BoardDtos.BoardCreateRequest request) {
+    final String planCode = jwt.getClaimAsString(JwtClaimNames.PLAN_CODE);
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(service.create(request, callerId(jwt)));
+        .body(service.create(request, callerId(jwt), planCode));
   }
 
   @PatchMapping("/{id}")

@@ -36,6 +36,7 @@ import com.iqkv.docintelligence.venue.VenueSmartNote;
 import com.iqkv.docintelligence.venue.VenueSmartNoteMapper;
 import com.iqkv.docintelligence.venue.VenueTextContent;
 import com.iqkv.docintelligence.venue.VenueTextContentMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,9 @@ class BoardCatalogProjectionServiceTest {
   @Mock
   private MasterVenueMapper masterVenueMapper;
 
+  @Mock
+  private PlanQuotaGuard planQuotaGuard;
+
   private BoardServiceImpl service;
 
   private UUID boardId;
@@ -79,7 +83,7 @@ class BoardCatalogProjectionServiceTest {
   @BeforeEach
   void setUp() {
     service = new BoardServiceImpl(boardMapper, boardVenueMapper, venueMapper, venueAssetMapper,
-        venueSmartNoteMapper, venueTextContentMapper, masterVenueMapper);
+        venueSmartNoteMapper, venueTextContentMapper, masterVenueMapper, planQuotaGuard);
     boardId = UUID.randomUUID();
     boardVenueId = UUID.randomUUID();
     venueId = UUID.randomUUID();

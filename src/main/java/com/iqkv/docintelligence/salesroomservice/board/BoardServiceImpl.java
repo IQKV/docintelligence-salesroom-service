@@ -22,12 +22,14 @@ import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtoMapper;
 import com.iqkv.docintelligence.salesroomservice.board.dto.BoardDtos;
+import com.iqkv.docintelligence.salesroomservice.infrastructure.usage.SalesroomMetricKeys;
 import com.iqkv.docintelligence.salesroomservice.shared.exception.BadRequestException;
 import com.iqkv.docintelligence.venue.MasterVenueMapper;
 import com.iqkv.docintelligence.venue.VenueAssetMapper;
 import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.docintelligence.venue.VenueSmartNoteMapper;
 import com.iqkv.docintelligence.venue.VenueTextContentMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,12 +61,14 @@ public class BoardServiceImpl implements BoardService {
   private final VenueSmartNoteMapper venueSmartNoteMapper;
   private final VenueTextContentMapper venueTextContentMapper;
   private final MasterVenueMapper masterVenueMapper;
+  private final PlanQuotaGuard planQuotaGuard;
 
   public BoardServiceImpl(final BoardMapper boardMapper, final BoardVenueMapper boardVenueMapper,
                           final VenueMapper venueMapper, final VenueAssetMapper venueAssetMapper,
                           final VenueSmartNoteMapper venueSmartNoteMapper,
                           final VenueTextContentMapper venueTextContentMapper,
-                          final MasterVenueMapper masterVenueMapper) {
+                          final MasterVenueMapper masterVenueMapper,
+                          final PlanQuotaGuard planQuotaGuard) {
     this.boardMapper = boardMapper;
     this.boardVenueMapper = boardVenueMapper;
     this.venueMapper = venueMapper;
@@ -72,6 +76,7 @@ public class BoardServiceImpl implements BoardService {
     this.venueSmartNoteMapper = venueSmartNoteMapper;
     this.venueTextContentMapper = venueTextContentMapper;
     this.masterVenueMapper = masterVenueMapper;
+    this.planQuotaGuard = planQuotaGuard;
   }
 
   @Override
@@ -116,7 +121,11 @@ public class BoardServiceImpl implements BoardService {
 
   @Override
   public BoardDtos.BoardResponse create(final BoardDtos.BoardCreateRequest request,
-                                        final UUID createdBy) {
+                                        final UUID createdBy,
+                                        final String planCode) {
+    // Fail fast when the tenant is already at its plan's board cap.
+    planQuotaGuard.require(planCode, SalesroomMetricKeys.SALESROOM_BOARDS,
+        boardMapper.countByStatus(null), 1);
     final Board board = BoardDtoMapper.toEntity(request, createdBy);
     boardMapper.insert(board);
     return BoardDtoMapper.toResponse(requireBoard(board.getId()));

@@ -150,7 +150,8 @@ public class AdminBoardRestResource {
       @Valid @RequestBody final BoardDtos.BoardCreateRequest request) {
     try {
       TenantContext.setCurrentTenant(tenantKey);
-      return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, callerId(jwt)));
+      // Platform-admin creates bypass the tenant plan quota; a null plan code resolves to unlimited.
+      return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, callerId(jwt), null));
     } finally {
       TenantContext.clear();
     }

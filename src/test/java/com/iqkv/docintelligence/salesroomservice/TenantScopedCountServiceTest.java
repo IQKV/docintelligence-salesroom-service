@@ -48,6 +48,7 @@ import com.iqkv.docintelligence.venue.VenueAssetMapper;
 import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.docintelligence.venue.VenueSmartNoteMapper;
 import com.iqkv.docintelligence.venue.VenueTextContentMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -96,6 +97,9 @@ class TenantScopedCountServiceTest {
   @Mock
   private MasterVenueMapper masterVenueMapper;
 
+  @Mock
+  private PlanQuotaGuard planQuotaGuard;
+
   private UUID boardId;
 
   @BeforeEach
@@ -109,7 +113,7 @@ class TenantScopedCountServiceTest {
 
   private BoardServiceImpl boardService() {
     return new BoardServiceImpl(boardMapper, boardVenueMapper, venueMapper, venueAssetMapper,
-        venueSmartNoteMapper, venueTextContentMapper, masterVenueMapper);
+        venueSmartNoteMapper, venueTextContentMapper, masterVenueMapper, planQuotaGuard);
   }
 
   @Test
