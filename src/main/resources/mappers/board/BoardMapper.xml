@@ -72,6 +72,23 @@
         </where>
     </select>
 
+    <!-- Reverse lookup: which boards feature a given catalog venue (uses idx_sbv_venue_id). -->
+    <select id="findByVenueId" resultMap="boardResultMap">
+        SELECT b.* FROM salesroom_boards b
+        JOIN salesroom_board_venues bv ON bv.board_id = b.id
+        WHERE bv.venue_id = #{venueId}
+        <if test="status != null">AND b.status = #{status}</if>
+        ORDER BY b.updated_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByVenueId" resultType="long">
+        SELECT COUNT(*) FROM salesroom_boards b
+        JOIN salesroom_board_venues bv ON bv.board_id = b.id
+        WHERE bv.venue_id = #{venueId}
+        <if test="status != null">AND b.status = #{status}</if>
+    </select>
+
     <update id="updateTitle">
         UPDATE salesroom_boards SET title = #{title}, updated_at = NOW() WHERE id = #{id}
     </update>

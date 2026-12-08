@@ -102,6 +102,17 @@ public class BoardServiceImpl implements BoardService {
 
   @Override
   @Transactional(readOnly = true)
+  public BoardDtos.BoardListResponse listByVenue(final UUID venueId, final String status,
+                                                 int limit, final int offset) {
+    limit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+    final var items = boardMapper.findByVenueId(venueId, status, limit, offset);
+    final long total = boardMapper.countByVenueId(venueId, status);
+    return new BoardDtos.BoardListResponse(
+        items.stream().map(BoardDtoMapper::toResponse).toList(), total);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public BoardDtos.BoardCountResponse countByTenant(final String status) {
     return new BoardDtos.BoardCountResponse(status, boardMapper.countByStatus(status));
   }

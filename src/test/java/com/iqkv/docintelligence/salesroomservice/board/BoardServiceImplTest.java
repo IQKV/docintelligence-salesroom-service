@@ -16,6 +16,7 @@
 
 package com.iqkv.docintelligence.salesroomservice.board;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.salesroomservice.infrastructure.usage.SalesroomMetricKeys;
@@ -88,5 +90,25 @@ class BoardServiceImplTest {
 
     verify(planQuotaGuard).require("basic", SalesroomMetricKeys.SALESROOM_BOARDS, 3L, 1L);
     verify(boardMapper, never()).insert(any(Board.class));
+  }
+
+  @Test
+  @DisplayName("listByVenue returns the boards featuring the venue with the tenant total")
+  void listByVenueReturnsBoardsFeaturingTheVenue() {
+    final var venueId = UUID.randomUUID();
+    final var board = new Board();
+    board.setId(UUID.randomUUID());
+    board.setTitle("Autumn showcase");
+    board.setStatus("SHARED");
+    when(boardMapper.findByVenueId(venueId, null, 3, 0)).thenReturn(List.of(board));
+    when(boardMapper.countByVenueId(venueId, null)).thenReturn(1L);
+
+    final var response = service.listByVenue(venueId, null, 3, 0);
+
+    assertThat(response.totalElements()).isEqualTo(1L);
+    assertThat(response.items()).hasSize(1);
+    assertThat(response.items().getFirst().id()).isEqualTo(board.getId());
+    verify(boardMapper).findByVenueId(venueId, null, 3, 0);
+    verify(boardMapper).countByVenueId(venueId, null);
   }
 }

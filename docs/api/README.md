@@ -49,21 +49,21 @@ Every domain endpoint follows the same ownership rules:
 
 ### Boards
 
-| Method   | Path                                              | Auth               | Description                                                                            |
-| -------- | ------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
-| `GET`    | `/boards`                                         | member             | List the calling planner's boards; `status` filter, `limit`/`offset` paging (max 100)  |
-| `GET`    | `/boards/count`                                   | member             | Count all boards in the tenant; optional `status` filter                               |
-| `GET`    | `/boards/{id}`                                    | member             | Get a board by id                                                                      |
-| `POST`   | `/boards`                                         | member             | Create a board (title required; event context, branding, form fields as jsonb strings) |
-| `PATCH`  | `/boards/{id}`                                    | creator / override | Partially update a board; frozen boards reject `400`                                   |
-| `DELETE` | `/boards/{id}`                                    | owner / admin      | Delete a board and its venues                                                          |
-| `GET`    | `/boards/{boardId}/venues`                        | member             | List venues on a board, ordered by position                                            |
-| `GET`    | `/boards/{boardId}/venues/count`                  | member             | Count venues on a board                                                                |
-| `POST`   | `/boards/{boardId}/venues`                        | creator / override | Add a catalog venue to a board (venue id, options, media, annotation, position)        |
-| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Update annotation, options, media, order                                               |
-| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Remove a venue from a board                                                            |
-| `GET`    | `/boards/{boardId}/catalog`                       | member             | Live catalog projection of every venue on a board, ordered by position (1:N)           |
-| `GET`    | `/boards/{boardId}/venues/{boardVenueId}/catalog` | member             | Live catalog projection of one board venue onto its catalog records (1:1)              |
+| Method   | Path                                              | Auth               | Description                                                                                                                                    |
+| -------- | ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/boards`                                         | member             | List the calling planner's boards; `venueId` lists every tenant board featuring that venue; `status` filter, `limit`/`offset` paging (max 100) |
+| `GET`    | `/boards/count`                                   | member             | Count all boards in the tenant; optional `status` filter                                                                                       |
+| `GET`    | `/boards/{id}`                                    | member             | Get a board by id                                                                                                                              |
+| `POST`   | `/boards`                                         | member             | Create a board (title required; event context, branding, form fields as jsonb strings)                                                         |
+| `PATCH`  | `/boards/{id}`                                    | creator / override | Partially update a board; frozen boards reject `400`                                                                                           |
+| `DELETE` | `/boards/{id}`                                    | owner / admin      | Delete a board and its venues                                                                                                                  |
+| `GET`    | `/boards/{boardId}/venues`                        | member             | List venues on a board, ordered by position                                                                                                    |
+| `GET`    | `/boards/{boardId}/venues/count`                  | member             | Count venues on a board                                                                                                                        |
+| `POST`   | `/boards/{boardId}/venues`                        | creator / override | Add a catalog venue to a board (venue id, options, media, annotation, position)                                                                |
+| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Update annotation, options, media, order                                                                                                       |
+| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Remove a venue from a board                                                                                                                    |
+| `GET`    | `/boards/{boardId}/catalog`                       | member             | Live catalog projection of every venue on a board, ordered by position (1:N)                                                                   |
+| `GET`    | `/boards/{boardId}/venues/{boardVenueId}/catalog` | member             | Live catalog projection of one board venue onto its catalog records (1:1)                                                                      |
 
 Board statuses: `DRAFT` → `SHARED` → `APPROVED` → `ARCHIVED`. The share-token surface (generating and revoking client links) belongs to the pitch board microsite, built after the tenant builder.
 

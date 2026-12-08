@@ -51,6 +51,14 @@ public interface BoardMapper {
 
   long countByStatus(@Param("status") String status);
 
+  /** Lists the boards in the active tenant schema that feature the given catalog venue. */
+  List<Board> findByVenueId(@Param("venueId") UUID venueId,
+                            @Param("status") String status,
+                            @Param("limit") int limit,
+                            @Param("offset") int offset);
+
+  long countByVenueId(@Param("venueId") UUID venueId, @Param("status") String status);
+
   void updateTitle(@Param("id") UUID id, @Param("title") String title);
 
   void updateStatus(@Param("id") UUID id, @Param("status") String status);

@@ -70,7 +70,11 @@ public class BoardRestResource {
 
   @GetMapping
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
-  @Operation(summary = "List boards for the calling planner")
+  @Operation(summary = "List boards for the calling planner",
+             description = "Returns the calling planner's boards, most recently updated first. "
+                           + "Pass `venueId` to instead list every board in the tenant that "
+                           + "features that catalog venue, independent of creator. "
+                           + "`status` optionally narrows either mode.")
   @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
              description = "8-char alphanumeric tenant key.")
   @ApiResponses({
@@ -82,8 +86,13 @@ public class BoardRestResource {
   public ResponseEntity<BoardDtos.BoardListResponse> list(
       @AuthenticationPrincipal final Jwt jwt,
       @RequestParam(required = false) final String status,
+      @Parameter(description = "Catalog venue UUID — lists the tenant boards that feature it")
+      @RequestParam(required = false) final UUID venueId,
       @RequestParam(defaultValue = "20") final int limit,
       @RequestParam(defaultValue = "0") final int offset) {
+    if (venueId != null) {
+      return ResponseEntity.ok(service.listByVenue(venueId, status, limit, offset));
+    }
     return ResponseEntity.ok(service.listByPlanner(callerId(jwt), status, limit, offset));
   }
 
