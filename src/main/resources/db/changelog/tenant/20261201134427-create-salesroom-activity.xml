@@ -23,7 +23,7 @@
                           FORM_ANSWERED, APPROVED, PLAN_ITEM_DONE, BOARD_SHARED.
          payload        — jsonb with event-specific detail (e.g. venue_id, comment_id, state). -->
 
-    <changeSet id="20261130120007-create-salesroom-activity" author="iqkv">
+    <changeSet id="20261201134427-create-salesroom-activity" author="iqkv">
 
         <createTable tableName="salesroom_activity">
             <column name="id" type="UUID">

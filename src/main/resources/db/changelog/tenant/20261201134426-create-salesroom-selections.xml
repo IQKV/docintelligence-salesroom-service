@@ -19,7 +19,7 @@
          state          — FAVOURITE, MAYBE, REJECTED, CHOSEN. CHOSEN is set by the service
                           when the client confirms their final selection. -->
 
-    <changeSet id="20261130120006-create-salesroom-selections" author="iqkv">
+    <changeSet id="20261201134426-create-salesroom-selections" author="iqkv">
 
         <createTable tableName="salesroom_selections">
             <column name="id" type="UUID">

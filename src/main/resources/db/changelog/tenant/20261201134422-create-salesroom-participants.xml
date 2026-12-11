@@ -23,7 +23,7 @@
          opened_at      — timestamp of first confirmed open (set when the email gate is passed
                           or when the anonymous link is first loaded without a gate). -->
 
-    <changeSet id="20261130120002-create-salesroom-participants" author="iqkv">
+    <changeSet id="20261201134422-create-salesroom-participants" author="iqkv">
 
         <createTable tableName="salesroom_participants">
             <column name="id" type="UUID">

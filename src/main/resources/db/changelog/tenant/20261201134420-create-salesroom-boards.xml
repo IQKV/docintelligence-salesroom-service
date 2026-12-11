@@ -28,7 +28,7 @@
          shared_at      — timestamp when the board was first published to the client.
          approved_at    — timestamp of client approval; NULL until approved. -->
 
-    <changeSet id="20261130120000-create-salesroom-boards" author="iqkv">
+    <changeSet id="20261201134420-create-salesroom-boards" author="iqkv">
 
         <createTable tableName="salesroom_boards">
             <column name="id" type="UUID">

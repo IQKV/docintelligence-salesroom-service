@@ -9,7 +9,7 @@
          their author (update/delete by author or TENANT_OWNER/ADMIN override), the same
          pattern as venues.created_by. NULL on client-side comments (participant_id set). -->
 
-    <changeSet id="20261130120009-add-comment-author-user-id" author="iqkv">
+    <changeSet id="20261201151937-add-comment-author-user-id" author="iqkv">
 
         <addColumn tableName="salesroom_comments">
             <column name="author_user_id" type="UUID"/>

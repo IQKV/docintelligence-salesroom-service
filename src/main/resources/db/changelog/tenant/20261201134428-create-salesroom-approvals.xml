@@ -24,7 +24,7 @@
          approver_name  — denormalised name of the approver taken from the participant record
                           at approval time, so the record is self-contained. -->
 
-    <changeSet id="20261130120008-create-salesroom-approvals" author="iqkv">
+    <changeSet id="20261201134428-create-salesroom-approvals" author="iqkv">
 
         <createTable tableName="salesroom_approvals">
             <column name="id" type="UUID">
