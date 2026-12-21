@@ -1,4 +1,10 @@
-# Document Intelligence Digital Sales Room 📇
+> ## What is this template all about?
+>
+> A production-ready starter kit that comes with the routine checks already in place — CI build, commit-message and pull-request title validation, and automated dependency updates. It lets you start from working functionality rather than wiring the basics from scratch.
+
+---
+
+# Document Intelligence Digital Sales Room
 
 A multi-tenant, JWT-secured microservice on the iQ Key Value platform, backed by PostgreSQL, RabbitMQ, MinIO, and Ollama.
 
@@ -361,7 +367,7 @@ Please read our [Contributing Guidelines](.github/CONTRIBUTING.md) and [Code of 
 
 ---
 
-## 🧩 Architecture
+## Architecture
 
 - **Venue library** — owned by `docintelligence-catalog-service` and read straight from the shared database via the `com.iqkv:docintelligence-venue` data layer; a board projects the venues it references one-to-one (a board venue on its catalog venue) and one-to-many (the board on every venue it references) with their children — computed live, read-only; this service stores only salesroom-scoped records
 - **API tiers** — public (`/ping`), tenant (JWT + resolved tenant context), and platform admin (`PLATFORM_ADMIN`); mirrored per feature slice
