@@ -8,29 +8,23 @@
 
 A multi-tenant, JWT-secured microservice on the iQ Key Value platform, backed by PostgreSQL, RabbitMQ, MinIO, and Ollama.
 
-## About
+## What this service does
 
-The Digital Sales Room powers the **Digital Sales Room for Events** — the client-facing salesroom your buyers can actually use. Select venues from your library, generate a branded interactive page in one click, and send the link. Your client browses, asks questions, and approves — no PDF, no account, no back-and-forth.
+The Digital Sales Room powers the client-facing salesroom your buyers can actually use. Select venues from your library, generate a branded interactive page in one click, and send the link. Your client browses, asks questions, and approves — no PDF, no account, no back-and-forth. It is built for event agencies pitching venue shortlists to their clients.
 
-- **Brief to pitch in minutes** — pick venues, click Generate, send a link. Done before the client follows up.
-- **No client login required** — the client opens a link on any device, browses photos and floor plans, and approves.
-- **Questions in context** — the client comments on a specific venue; you answer right there, not scattered across email threads.
-- **Immutable approval record** — on approval, every field, file, and decision is locked with a timestamp. No disputes later.
-- **Who it's for** — event agencies pitching venue shortlists to their clients.
+**Brief to pitch in minutes** — pick venues, click Generate, send a link. Done before the client follows up.
 
-### What this service includes
+**No client login required** — the client opens a link on any device, browses photos and floor plans, and approves.
 
-- **Venue library access** — reads venues from the shared catalog database via the `com.iqkv:docintelligence-venue` data layer already on the classpath; boards project those venues read-only (one-to-one and one-to-many, with their children), so pitches are built from live catalog data; this service owns pitches, not the venue library
-- **Feature-sliced layout** — one package per vertical feature slice; `ping` ships as the reference slice, all eight domain slices are implemented
-- **Three security tiers** — public, tenant JWT (`MEMBER` / `TENANT_OWNER` / `ADMIN`), and platform admin (`PLATFORM_ADMIN`)
-- **Board ownership model** — reads are open to any tenant member; every mutation is gated on the board's creator, with a `TENANT_OWNER` / `ADMIN` override; approved boards are frozen
-- **Multi-tenant isolation** — tenant context resolved from the `X-Tenant-ID` header or the JWT `tenant_id` claim before every request
-- **Persistence** — PostgreSQL via MyBatis (XML mappers); the same database as `docintelligence-catalog-service` in production; Liquibase manages system and per-tenant schema migrations
-- **Object storage** — MinIO (S3-compatible) client bound to a private `salesroom-assets` bucket; clients receive presigned URLs
-- **Messaging** — RabbitMQ consumer for IAM tenant provisioning events (`tenant.created` / `tenant.updated`)
-- **AI connectivity** — Spring AI Ollama starter pre-wired via `spring.ai.ollama.*` (base URL and models configurable per environment)
-- **Observability** — Micrometer + Prometheus + structured JSON logging (Logstash encoder)
-- **Quality tooling** — Checkstyle, JaCoCo, ArchUnit, Husky git hooks, commitlint
+**Questions in context** — the client comments on a specific venue; you answer right there, not scattered across email threads.
+
+**Immutable approval record** — on approval, every field, file, and decision is locked with a timestamp. No disputes later.
+
+**Pitches built from live catalog data** — boards project venues read straight from the shared catalog database through the `com.iqkv:docintelligence-venue` data layer already on the classpath: one-to-one (a board venue onto its catalog venue) and one-to-many (the board onto every venue it references, with their children), read-only and computed live. This service owns pitches, not the venue library.
+
+**Ownership and lifecycle** — reads are open to any tenant member; every mutation is gated on the board's creator, with a `TENANT_OWNER` / `ADMIN` override, and approved boards are frozen. Nested rows resolve strictly within their board, so a cross-board id returns 404 rather than leaking. A board moves `DRAFT` → `SHARED` → `APPROVED` → `ARCHIVED`.
+
+**Platform plumbing** — three security tiers (public, tenant JWT, platform admin); multi-tenant isolation from the `X-Tenant-ID` header or the JWT `tenant_id` claim; PostgreSQL via MyBatis with Liquibase migrations on the same database as `docintelligence-catalog-service`; a private `salesroom-assets` bucket on MinIO with presigned URLs; a RabbitMQ consumer for IAM tenant provisioning events; Spring AI Ollama pre-wired; and Micrometer/Prometheus observability with structured JSON logs. The codebase is laid out as one package per vertical feature slice — `ping` ships as the reference slice and all eight domain slices are implemented — with Checkstyle, JaCoCo, ArchUnit, Husky hooks and commitlint enforcing quality.
 
 ## Quick Links
 
@@ -43,152 +37,26 @@ The Digital Sales Room powers the **Digital Sales Room for Events** — the clie
 
 Base path: `/api/v1/salesroom`. All domain endpoints require a valid JWT and a resolved tenant context.
 
-**Authorization model** (applies to every table below):
+**Authorization model** — reads are open to any tenant member (`MEMBER`, `TENANT_OWNER`, `ADMIN`); mutations are gated on the board's creator, with a `TENANT_OWNER` / `ADMIN` override; `DELETE` endpoints require `TENANT_OWNER` or `ADMIN` at the Spring Security level. `/admin/**` paths require `PLATFORM_ADMIN`, bypass the ownership rules, and are scoped to the tenant named in the `{tenantKey}` path variable. Nested resources resolve strictly within their `{boardId}` — a cross-board id returns `404` — and boards in `APPROVED` or `ARCHIVED` status reject mutations with `400`.
 
-- **Reads** — any tenant member (`MEMBER`, `TENANT_OWNER`, `ADMIN`).
-- **Mutations** — the board's creator, or any caller holding `TENANT_OWNER` / `ADMIN` (owner/admin override). Denials return 403.
-- **Deletes** — `DELETE` endpoints require `TENANT_OWNER` or `ADMIN` at the Spring Security level (plain `MEMBER` is blocked before reaching the handler), plus the service-layer ownership check.
-- **Platform admin** — `/admin/**` paths require `PLATFORM_ADMIN`; they bypass the ownership rules above and are documented under [Platform admin surface](#platform-admin-surface) below.
-- **Board scoping** — nested resources (venues, participants, plan items, answers, comments, selections) resolve strictly within the `{boardId}` of the path; an id from another board returns 404.
-- **Lifecycle guard** — boards in status `APPROVED` or `ARCHIVED` reject mutations with 400; an approved board is frozen so its approval snapshot stays valid.
+**Auth legend:** `member` = any tenant authority · `creator / override` = board creator or `TENANT_OWNER` / `ADMIN` · `owner / admin` = `TENANT_OWNER` or `ADMIN` only (Spring Security enforced) · `author / override` = the comment's author or `TENANT_OWNER` / `ADMIN`
 
-> Auth legend: `member` = any tenant authority; `creator / override` = board creator or `TENANT_OWNER` / `ADMIN`; `owner / admin` = `TENANT_OWNER` or `ADMIN` only (Spring Security enforced); `author / override` = the comment's author or `TENANT_OWNER` / `ADMIN`.
+### Endpoint groups
 
-### Ping
+| Group                                                                 | Base path                        | Auth                          |
+| :-------------------------------------------------------------------- | :------------------------------- | :---------------------------- |
+| [Ping](./docs/api/README.md#ping-reachability-probes)                 | `/ping`                          | mixed                         |
+| [Boards](./docs/api/README.md#boards)                                 | `/boards`                        | `member` / `creator` override |
+| [Participants](./docs/api/README.md#participants)                     | `/boards/{boardId}/participants` | `member` / `creator` override |
+| [Plan of record](./docs/api/README.md#plan-of-record)                 | `/boards/{boardId}/plan`         | `member` / `creator` override |
+| [Form answers](./docs/api/README.md#form-answers)                     | `/boards/{boardId}/form`         | `member` / `creator` override |
+| [Comments](./docs/api/README.md#comments)                             | `/boards/{boardId}/comments`     | `member` / `author` override  |
+| [Selections](./docs/api/README.md#selections)                         | `/boards/{boardId}/selections`   | `member` / `creator` override |
+| [Activity](./docs/api/README.md#activity)                             | `/boards/{boardId}/activity`     | `member`                      |
+| [Approval](./docs/api/README.md#approval)                             | `/boards/{boardId}/approval`     | `member` / `creator` override |
+| [Platform admin surface](./docs/api/README.md#platform-admin-surface) | `/admin/{tenantKey}/boards`      | `PLATFORM_ADMIN`              |
 
-| Method | Path           | Auth                 | Description                                                           |
-| :----- | :------------- | :------------------- | :-------------------------------------------------------------------- |
-| `GET`  | `/ping`        | public               | Unauthenticated reachability probe — no JWT or tenant header required |
-| `GET`  | `/tenant/ping` | JWT + `X-Tenant-ID`  | Tenant-scoped probe — echoes the resolved tenant key                  |
-| `GET`  | `/admin/ping`  | JWT `PLATFORM_ADMIN` | Admin probe — echoes the caller's `user_id` claim                     |
-
-### Boards
-
-| Method   | Path                                              | Auth               | Description                                                 |
-| :------- | :------------------------------------------------ | :----------------- | :---------------------------------------------------------- |
-| `GET`    | `/boards`                                         | member             | List the calling planner's boards (paged, ≤100)             |
-| `GET`    | `/boards/count`                                   | member             | Count all boards in the tenant; optional `status` filter    |
-| `GET`    | `/boards/{id}`                                    | member             | Get a board by id                                           |
-| `POST`   | `/boards`                                         | member             | Create a board                                              |
-| `PATCH`  | `/boards/{id}`                                    | creator / override | Partially update a board; frozen boards reject 400          |
-| `DELETE` | `/boards/{id}`                                    | owner / admin      | Delete a board and its venues                               |
-| `GET`    | `/boards/{boardId}/venues`                        | member             | List venues on a board                                      |
-| `GET`    | `/boards/{boardId}/venues/count`                  | member             | Count venues on a board                                     |
-| `POST`   | `/boards/{boardId}/venues`                        | creator / override | Add a catalog venue to a board                              |
-| `PATCH`  | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Update annotation, options, media, order                    |
-| `DELETE` | `/boards/{boardId}/venues/{boardVenueId}`         | creator / override | Remove a venue from a board                                 |
-| `GET`    | `/boards/{boardId}/catalog`                       | member             | Project every catalog venue on the board (1:N, board order) |
-| `GET`    | `/boards/{boardId}/venues/{boardVenueId}/catalog` | member             | Project one board venue onto its catalog records (1:1)      |
-
-Board statuses: `DRAFT` → `SHARED` → `APPROVED` → `ARCHIVED`.
-
-**Catalog projections** — read-only and computed live from the shared catalog tables; nothing is snapshotted. A board venue projects one-to-one onto its tenant `venues` row; a board projects one-to-many onto every venue it references, in board order. Opt in to the venue's children and master reference with `?include=assets,notes,text,master` (comma-separated; omitted, blank or unknown values load every section). Curation-only fields (venue `confidence`, `source`, raw `metadata`) and embeddings are never exposed.
-
-### Participants
-
-| Method   | Path                                   | Auth               | Description                   |
-| :------- | :------------------------------------- | :----------------- | :---------------------------- |
-| `GET`    | `/boards/{boardId}/participants`       | member             | List participants on a board  |
-| `GET`    | `/boards/{boardId}/participants/count` | member             | Count participants on a board |
-| `GET`    | `/boards/{boardId}/participants/{id}`  | member             | Get a participant             |
-| `POST`   | `/boards/{boardId}/participants`       | creator / override | Add a participant             |
-| `PATCH`  | `/boards/{boardId}/participants/{id}`  | creator / override | Update name, role, email gate |
-| `DELETE` | `/boards/{boardId}/participants/{id}`  | owner / admin      | Remove a participant          |
-
-Roles: `CLIENT_CONTACT`, `DECISION_MAKER`, `BUDGET_OWNER`, `OTHER`. When `emailGate` is set, the microsite prompts for identity before access is granted.
-
-### Plan of record
-
-| Method   | Path                           | Auth               | Description                           |
-| :------- | :----------------------------- | :----------------- | :------------------------------------ |
-| `GET`    | `/boards/{boardId}/plan`       | member             | List plan items (ordered by position) |
-| `GET`    | `/boards/{boardId}/plan/count` | member             | Count plan items on a board           |
-| `GET`    | `/boards/{boardId}/plan/{id}`  | member             | Get a plan item                       |
-| `POST`   | `/boards/{boardId}/plan`       | creator / override | Create a plan item                    |
-| `PATCH`  | `/boards/{boardId}/plan/{id}`  | creator / override | Update title, done, order             |
-| `DELETE` | `/boards/{boardId}/plan/{id}`  | creator / override | Delete a plan item                    |
-
-Owner side: `PLANNER` or `CLIENT` — which side owns the next step toward the event.
-
-### Form answers
-
-| Method   | Path                           | Auth               | Description                                                                                                  |
-| :------- | :----------------------------- | :----------------- | :----------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/boards/{boardId}/form`       | member             | List form answers for a board                                                                                |
-| `GET`    | `/boards/{boardId}/form/count` | member             | Count form answers for a board                                                                               |
-| `POST`   | `/boards/{boardId}/form`       | creator / override | Submit an answer — upserts on `(board, fieldKey)`; `answeredBy` is always the calling planner; returns `200` |
-| `DELETE` | `/boards/{boardId}/form/{id}`  | owner / admin      | Delete a form answer                                                                                         |
-
-Field definitions live as a jsonb array on the board (`formFields`); each answer references a key from that definition.
-
-### Comments
-
-| Method   | Path                                   | Auth               | Description                                                                                                     |
-| :------- | :------------------------------------- | :----------------- | :-------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/boards/{boardId}/comments`           | member             | List comments; optional `boardVenueId` filter; internal comments only with `includeInternal=true` + owner/admin |
-| `GET`    | `/boards/{boardId}/comments/count`     | member             | Count comments with the same scope and privilege logic as list                                                  |
-| `POST`   | `/boards/{boardId}/comments`           | creator / override | Post a comment — the author is recorded from the JWT, never the body                                            |
-| `PATCH`  | `/boards/{boardId}/comments/{id}/body` | author / override  | Update the body — only the comment's author (or owner/admin)                                                    |
-| `DELETE` | `/boards/{boardId}/comments/{id}`      | owner / admin      | Delete a comment                                                                                                |
-
-The author side is always `PLANNER` on this surface. Client-side comments arrive later via the public share-token microsite. Internal comments (`internal=true`) are planner-only notes hidden from the client view.
-
-### Selections
-
-| Method | Path                                 | Auth               | Description                                                                                                          |
-| :----- | :----------------------------------- | :----------------- | :------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/boards/{boardId}/selections`       | member             | List all selections for a board                                                                                      |
-| `GET`  | `/boards/{boardId}/selections/count` | member             | Count selections on a board                                                                                          |
-| `POST` | `/boards/{boardId}/selections`       | creator / override | Upsert a selection — `FAVOURITE`, `MAYBE`, `REJECTED`, or `CHOSEN`; both ids must belong to the board; returns `200` |
-
-### Activity
-
-| Method | Path                               | Auth   | Description                                                                              |
-| :----- | :--------------------------------- | :----- | :--------------------------------------------------------------------------------------- |
-| `GET`  | `/boards/{boardId}/activity`       | member | List activity events (filterable by `eventType`, `limit`/`offset` paging, ≤200 per page) |
-| `GET`  | `/boards/{boardId}/activity/count` | member | Count activity events; optional `eventType` filter                                       |
-
-Event types: `BOARD_OPENED`, `VENUE_VIEWED`, `COMMENT_POSTED`, `SELECTION_CHANGED`, `FORM_ANSWERED`, `APPROVED`, `PLAN_ITEM_DONE`, `BOARD_SHARED`. The feed is append-only.
-
-### Approval
-
-| Method | Path                         | Auth               | Description                                                                                                                                                                                                                                                                                        |
-| :----- | :--------------------------- | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/boards/{boardId}/approval` | member             | Get the immutable approval record (404 until approved)                                                                                                                                                                                                                                             |
-| `POST` | `/boards/{boardId}/approval` | creator / override | Approve a board — the service builds the snapshot from live data, computes the SHA-256 content hash, flips the status to `APPROVED` and stamps the timestamp. The caller supplies only the participant id and the agreed venue id, both validated against the board; a second approval returns 400 |
-
-### Platform admin surface
-
-Platform administrators (`PLATFORM_ADMIN`) get a full CRUD mirror of every tenant surface for cross-tenant oversight. Each request is scoped to the tenant named in the `{tenantKey}` path variable — the controller sets the tenant context from it, so the query runs against that tenant's `t_{tenantKey}` schema; the path is under `/admin/`, so no `X-Tenant-ID` header is required. Unlike the tenant surface, mutations bypass the board creator-ownership check, and comment reads always include internal comments.
-
-| Method   | Path                                                           | Auth                 | Description                                                              |
-| :------- | :------------------------------------------------------------- | :------------------- | :----------------------------------------------------------------------- |
-| `GET`    | `/admin/{tenantKey}/boards`                                    | JWT `PLATFORM_ADMIN` | List every board in the tenant; `status` filter, `limit`/`offset` paging |
-| `GET`    | `/admin/{tenantKey}/boards/count`                              | JWT `PLATFORM_ADMIN` | Count every board in the tenant; optional `status` filter                |
-| `GET`    | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Get a board by id                                                        |
-| `POST`   | `/admin/{tenantKey}/boards`                                    | JWT `PLATFORM_ADMIN` | Create a board; `created_by` is the calling admin; returns `201`         |
-| `PATCH`  | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Partially update a board; frozen boards reject `400`                     |
-| `DELETE` | `/admin/{tenantKey}/boards/{id}`                               | JWT `PLATFORM_ADMIN` | Delete a board and its venues; returns `204`                             |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues`                        | JWT `PLATFORM_ADMIN` | List venues on a board                                                   |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/count`                  | JWT `PLATFORM_ADMIN` | Count venues on a board                                                  |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Get a board venue                                                        |
-| `POST`   | `/admin/{tenantKey}/boards/{id}/venues`                        | JWT `PLATFORM_ADMIN` | Add a catalog venue to a board; returns `201`                            |
-| `PATCH`  | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Update annotation, options, media, order                                 |
-| `DELETE` | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}`         | JWT `PLATFORM_ADMIN` | Remove a venue from a board; returns `204`                               |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/catalog`                       | JWT `PLATFORM_ADMIN` | Project every catalog venue on a board (1:N, board order)                |
-| `GET`    | `/admin/{tenantKey}/boards/{id}/venues/{boardVenueId}/catalog` | JWT `PLATFORM_ADMIN` | Project one board venue onto its catalog records (1:1)                   |
-
-Every nested surface below hangs off `/admin/{tenantKey}/boards/{boardId}` and carries the same `PLATFORM_ADMIN` requirement:
-
-| Resource     | Suffix          | Methods                                                                                         |
-| :----------- | :-------------- | :---------------------------------------------------------------------------------------------- |
-| Participants | `/participants` | `GET` list · `GET` `/count` · `GET` `/{id}` · `POST` · `PATCH` `/{id}` · `DELETE` `/{id}`       |
-| Plan         | `/plan`         | `GET` list · `GET` `/count` · `GET` `/{id}` · `POST` · `PATCH` `/{id}` · `DELETE` `/{id}`       |
-| Form answers | `/form`         | `GET` list · `GET` `/count` · `POST` upsert (`200`) · `DELETE` `/{id}`                          |
-| Comments     | `/comments`     | `GET` list (incl. internal) · `GET` `/count` · `POST` · `PATCH` `/{id}/body` · `DELETE` `/{id}` |
-| Selections   | `/selections`   | `GET` list · `GET` `/count` · `POST` upsert (`200`)                                             |
-| Activity     | `/activity`     | `GET` list · `GET` `/count`                                                                     |
-| Approval     | `/approval`     | `GET` · `POST` approve (`201`)                                                                  |
+Full endpoint tables with request/response details: [docs/api/README.md](./docs/api/README.md)
 
 ## Tenant Schema
 

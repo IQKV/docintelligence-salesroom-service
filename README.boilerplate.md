@@ -124,23 +124,22 @@ The sales room is two surfaces in two projects. The **tenant app** is where the 
 
 Base path: `/api/v1/salesroom`
 
-### Ping
+### Endpoint groups
 
-| Method | Path           | Auth                 | Description                                                           |
-| :----- | :------------- | :------------------- | :-------------------------------------------------------------------- |
-| `GET`  | `/ping`        | public               | Unauthenticated reachability probe — no JWT or tenant header required |
-| `GET`  | `/tenant/ping` | JWT + `X-Tenant-ID`  | Tenant-scoped probe — echoes the resolved tenant key                  |
-| `GET`  | `/admin/ping`  | JWT `PLATFORM_ADMIN` | Admin probe — echoes the caller's `user_id` claim                     |
+| Group                                                                 | Base path                        | Auth                          |
+| :-------------------------------------------------------------------- | :------------------------------- | :---------------------------- |
+| [Ping](./docs/api/README.md#ping-reachability-probes)                 | `/ping`                          | mixed                         |
+| [Boards](./docs/api/README.md#boards)                                 | `/boards`                        | `member` / `creator` override |
+| [Participants](./docs/api/README.md#participants)                     | `/boards/{boardId}/participants` | `member` / `creator` override |
+| [Plan of record](./docs/api/README.md#plan-of-record)                 | `/boards/{boardId}/plan`         | `member` / `creator` override |
+| [Form answers](./docs/api/README.md#form-answers)                     | `/boards/{boardId}/form`         | `member` / `creator` override |
+| [Comments](./docs/api/README.md#comments)                             | `/boards/{boardId}/comments`     | `member` / `author` override  |
+| [Selections](./docs/api/README.md#selections)                         | `/boards/{boardId}/selections`   | `member` / `creator` override |
+| [Activity](./docs/api/README.md#activity)                             | `/boards/{boardId}/activity`     | `member`                      |
+| [Approval](./docs/api/README.md#approval)                             | `/boards/{boardId}/approval`     | `member` / `creator` override |
+| [Platform admin surface](./docs/api/README.md#platform-admin-surface) | `/admin/{tenantKey}/boards`      | `PLATFORM_ADMIN`              |
 
-### Planned surfaces
-
-`ping` is the only shipped surface — no domain endpoints exist yet. The slices below are the ones the Digital Sales Room brief calls for:
-
-- **Venue selection** — search the venue library and add venues to a pitch
-- **Sales Room generation** — one click renders the selected venues as a branded, interactive client page
-- **Share links** — client-scoped links that open on any device with no account
-- **Client engagement** — photo and floor-plan browsing, plus per-venue comments and Q&A answered in context
-- **Approval** — client approval locks every field, file, and decision into an immutable, timestamped record
+Full endpoint tables with request/response details: [docs/api/README.md](./docs/api/README.md)
 
 ## Tenant Schema (planned)
 
